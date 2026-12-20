@@ -22,7 +22,7 @@ import {
 function buildSiteConfigSnippet(s) {
   return `// 由 KalmAcoustics 本地后台导出（可覆盖至 js/data/site-config.js 中 SITE_CONFIG 对象）
 export const SITE_CONFIG = {
-  brandName: '${s.parentBrand}',
+  parentBrand: '${s.parentBrand}',
   domain: '${s.domain}',
   whatsappNumberRaw: '${s.whatsappNumberRaw}',
   whatsappDisplay: '${s.whatsappDisplay}',
@@ -32,7 +32,9 @@ export const SITE_CONFIG = {
   factoryBase: '${s.factoryBase}',
   productionLeadTime: '${s.productionLeadTime}',
   catalogPdfUrl: '${s.catalogPdfUrl}',
-  metaPixelId: '${s.metaPixelId}',
+  metaPixelId: '${s.metaPixelId || ''}',
+  googleTagId: '${s.googleTagId || ''}',
+  googleAdsSendTo: '${s.googleAdsSendTo || ''}',
 };`;
 }
 
@@ -101,7 +103,18 @@ export function renderSettings(container, { setTopActions }) {
           </div>
           <div class="adm-field">
             <label>Meta (Facebook) Pixel ID</label>
-            <input id="st-pixel" class="adm-input" placeholder="留空表示暂未启用广告追踪" value="${escapeHtml(s.metaPixelId)}" />
+            <input id="st-pixel" class="adm-input" placeholder="留空表示暂未启用 Meta 像素" value="${escapeHtml(s.metaPixelId || '')}" />
+          </div>
+        </div>
+
+        <div class="adm-form-row">
+          <div class="adm-field">
+            <label>Google Tag ID（GA4 或 Google Ads）</label>
+            <input id="st-gtag" class="adm-input" placeholder="例：G-XXXXXXXXXX 或 AW-XXXXXXXXXX" value="${escapeHtml(s.googleTagId || '')}" />
+          </div>
+          <div class="adm-field">
+            <label>Google Ads 询盘转化 Send To（可选）</label>
+            <input id="st-gads-sendto" class="adm-input" placeholder="例：AW-123456789/AbCdEfGh" value="${escapeHtml(s.googleAdsSendTo || '')}" />
           </div>
         </div>
 
@@ -206,6 +219,8 @@ export function renderSettings(container, { setTopActions }) {
       directorEmail: container.querySelector('#st-mail-dir').value.trim(),
       contactPerson: container.querySelector('#st-person').value.trim(),
       metaPixelId: container.querySelector('#st-pixel').value.trim(),
+      googleTagId: container.querySelector('#st-gtag').value.trim(),
+      googleAdsSendTo: container.querySelector('#st-gads-sendto').value.trim(),
       factoryBase: container.querySelector('#st-factory').value.trim(),
       productionLeadTime: container.querySelector('#st-lead').value.trim(),
       catalogPdfUrl: container.querySelector('#st-pdf').value.trim(),
@@ -213,8 +228,15 @@ export function renderSettings(container, { setTopActions }) {
     };
 
     try {
-      await updateSettings(nextSettings);
-      showToast('全局站点配置已同步保存至 Supabase 云端');
+      const res = await updateSettings(nextSettings);
+      if (res?.googleColumnsMissing && (nextSettings.googleTagId || nextSettings.googleAdsSendTo)) {
+        showToast(
+          '基础配置已保存；如需云端持久化 Google Tag 字段，请在 Supabase 运行 supabase/add_google_tag.sql',
+          5200
+        );
+      } else {
+        showToast('全局站点配置已同步保存至 Supabase 云端');
+      }
     } catch (err) {
       showToast(`保存失败：${err.message}`, 4200);
     }

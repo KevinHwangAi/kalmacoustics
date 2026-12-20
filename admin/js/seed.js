@@ -186,6 +186,8 @@ export function buildSeedState() {
     productionLeadTime: SITE_CONFIG.productionLeadTime,
     catalogPdfUrl: SITE_CONFIG.catalogPdfUrl,
     metaPixelId: SITE_CONFIG.metaPixelId || '',
+    googleTagId: SITE_CONFIG.googleTagId || '',
+    googleAdsSendTo: SITE_CONFIG.googleAdsSendTo || '',
     factoryPhotos: DEFAULT_FACTORY_PHOTOS,
     wallTiersSummary: WALL_TIERS.map((t) => ({
       code: t.code,

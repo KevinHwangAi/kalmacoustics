@@ -79,11 +79,26 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 11px;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 800;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.17em;
   color: var(--nordic-ink);
   white-space: nowrap;
+}
+
+.n-logo-text {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.n-logo-sub {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--nordic-muted);
+  margin-top: 2px;
 }
 
 .n-logo-img {
@@ -406,6 +421,45 @@ a {
   white-space: nowrap;
 }
 
+/* Crawlable Direct Technical Spec Strip Below Collection Grid */
+.n-spec-strip {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--nordic-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.n-spec-strip-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nordic-muted);
+  margin-right: 4px;
+}
+
+.n-spec-strip a {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--nordic-ink);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--nordic-border);
+  padding: 5px 12px;
+  border-radius: 999px;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.n-spec-strip a:hover {
+  background: #ffffff;
+  border-color: var(--nordic-ink);
+  transform: translateY(-1px);
+}
+
 /* 3-Tile Pure Visual Spaces Bento */
 .n-bento-grid {
   display: grid;
@@ -519,6 +573,68 @@ a {
   font-family: var(--font-mono);
   font-size: 0.76rem;
   color: var(--nordic-muted);
+}
+
+/* Minimalist Nordic B2B FAQ Accordion */
+.n-faq-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--nordic-border-strong);
+}
+
+.n-faq-item {
+  border-bottom: 1px solid var(--nordic-border);
+  transition: background 0.2s ease;
+}
+
+.n-faq-item summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 4px;
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--nordic-ink);
+  cursor: pointer;
+}
+
+.n-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.n-faq-icon {
+  font-family: var(--font-mono);
+  font-style: normal;
+  font-size: 1.15rem;
+  font-weight: 500;
+  color: var(--nordic-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--nordic-border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.22s ease, background 0.22s ease, color 0.22s ease;
+}
+
+.n-faq-item[open] .n-faq-icon {
+  transform: rotate(45deg);
+  background: var(--nordic-ink);
+  border-color: var(--nordic-ink);
+  color: #fff;
+}
+
+.n-faq-item p {
+  padding: 0 44px 22px 4px;
+  font-size: 0.92rem;
+  line-height: 1.68;
+  color: #454b56;
+  max-width: 980px;
 }
 
 /* Dark Rounded Capsule Factory CTA */

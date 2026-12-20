@@ -403,14 +403,16 @@ export function mapSettingsFromDb(r, fallback = {}) {
     contactPerson: r.contact_person || fallback.contactPerson || 'Kevin',
     factoryBase: r.factory_base || fallback.factoryBase || '',
     productionLeadTime: r.production_lead_time || fallback.productionLeadTime || '7–10 Working Days',
-    catalogPdfUrl: r.catalog_pdf_url || fallback.catalogPdfUrl || './assets/docs/KalmSpace_Product_Catalog_2026_EN.pdf',
+    catalogPdfUrl: r.catalog_pdf_url || fallback.catalogPdfUrl || '/assets/docs/KalmSpace_Product_Catalog_2026_EN.pdf',
     metaPixelId: r.meta_pixel_id ?? fallback.metaPixelId ?? '',
+    googleTagId: r.google_tag_id ?? fallback.googleTagId ?? '',
+    googleAdsSendTo: r.google_ads_send_to ?? fallback.googleAdsSendTo ?? '',
     factoryPhotos: Array.isArray(r.factory_photos) && r.factory_photos.length ? r.factory_photos : fallback.factoryPhotos || [],
   };
 }
 
-export function mapSettingsToDb(s) {
-  return {
+export function mapSettingsToDb(s, { includeGoogleFields = true } = {}) {
+  const row = {
     id: 'global',
     parent_brand: s.parentBrand || 'KalmAcoustics',
     domain: s.domain || 'kalmacoustics.com',
@@ -426,6 +428,11 @@ export function mapSettingsToDb(s) {
     factory_photos: Array.isArray(s.factoryPhotos) ? s.factoryPhotos : [],
     updated_at: new Date().toISOString(),
   };
+  if (includeGoogleFields) {
+    row.google_tag_id = s.googleTagId || '';
+    row.google_ads_send_to = s.googleAdsSendTo || '';
+  }
+  return row;
 }
 
 export function mapVisitorLogFromDb(r) {

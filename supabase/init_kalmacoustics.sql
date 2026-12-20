@@ -172,8 +172,10 @@ create table if not exists public.site_settings (
   contact_person text not null default 'Kevin',
   factory_base text not null default 'Panyu District, Guangzhou & Foshan Industrial Base, Guangdong, China',
   production_lead_time text not null default '7–10 Working Days',
-  catalog_pdf_url text not null default './assets/docs/KalmSpace_Product_Catalog_2026_EN.pdf',
+  catalog_pdf_url text not null default '/assets/docs/KalmSpace_Product_Catalog_2026_EN.pdf',
   meta_pixel_id text not null default '',
+  google_tag_id text not null default '',
+  google_ads_send_to text not null default '',
   factory_photos jsonb not null default '[]'::jsonb,
   updated_at timestamptz not null default now()
 );

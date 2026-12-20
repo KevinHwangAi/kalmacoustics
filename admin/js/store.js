@@ -188,12 +188,29 @@ export async function clearAdminDeviceVisitorLogs() {
 }
 
 /* ---------- 全局配置 ---------- */
+async function upsertSiteSettingsCompat(settingsObj) {
+  try {
+    const saved = await sbUpsert('site_settings', mapSettingsToDb(settingsObj), 'id');
+    return { saved, googleColumnsMissing: false };
+  } catch (err) {
+    const missingGoogleCol =
+      err?.code === 'PGRST204' || /google_tag_id|google_ads_send_to/i.test(err?.message || '');
+    if (!missingGoogleCol) throw err;
+    const saved = await sbUpsert(
+      'site_settings',
+      mapSettingsToDb(settingsObj, { includeGoogleFields: false }),
+      'id'
+    );
+    return { saved, googleColumnsMissing: true };
+  }
+}
+
 export async function updateSettings(partial) {
   const merged = { ...state.settings, ...partial };
-  const saved = await sbUpsert('site_settings', mapSettingsToDb(merged), 'id');
+  const { saved, googleColumnsMissing } = await upsertSiteSettingsCompat(merged);
   state.settings = saved?.[0] ? mapSettingsFromDb(saved[0], merged) : merged;
   notify();
-  return state.settings;
+  return { settings: state.settings, googleColumnsMissing };
 }
 
 /* ---------- 备份 / 恢复 / 初始产品同步 ---------- */
@@ -216,7 +233,7 @@ export async function importStateJson(rawJson) {
     await sbUpsert('inquiries', parsed.inquiries.map(mapInquiryToDb), 'id');
   }
   if (parsed.settings) {
-    await sbUpsert('site_settings', mapSettingsToDb(parsed.settings), 'id');
+    await upsertSiteSettingsCompat(parsed.settings);
   }
   await syncFromSupabase();
 }
@@ -225,6 +242,6 @@ export async function resetToSeed() {
   const fresh = buildSeedState();
   await sbUpsert('series', fresh.series.map(mapSeriesToDb), 'id');
   await sbUpsert('products', fresh.products.map(mapProductToDb), 'id');
-  await sbUpsert('site_settings', mapSettingsToDb(fresh.settings), 'id');
+  await upsertSiteSettingsCompat(fresh.settings);
   await syncFromSupabase();
 }

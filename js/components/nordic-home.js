@@ -4,7 +4,13 @@
  * and wires the Bento tiles & bottom dark capsule quick B2B configurator.
  */
 import { PRODUCTS } from '../data/products.js';
-import { SITE_CONFIG, initTrackingPixel, trackConversionEvent } from '../data/site-config.js';
+import {
+  SITE_CONFIG,
+  toRootAssetUrl,
+  initTrackingPixel,
+  trackConversionEvent,
+  applyCloudSiteSettings,
+} from '../data/site-config.js';
 import {
   sbSelect,
   mapProductFromDb,
@@ -120,7 +126,7 @@ export function initNordicHomepage() {
       .map((p) => {
         const isReal = Boolean(realPhotoMode[p.id]);
         const realSrc = p.realPhotos?.[0]?.src || p.scenePhoto;
-        const imgSrc = isReal ? realSrc : p.scenePhoto;
+        const imgSrc = toRootAssetUrl(isReal ? realSrc : p.scenePhoto);
         const [shortName, shortSpec] = SHORT_TITLES[p.id] || [p.code, p.capacity];
         return `
         <article class="n-pod-card" data-pid="${p.id}">
@@ -270,23 +276,7 @@ export function initNordicHomepage() {
 
       const cfg = cloudSettingsRows?.[0];
       if (cfg) {
-        if (cfg.whatsapp_number_raw) SITE_CONFIG.whatsappNumberRaw = cfg.whatsapp_number_raw;
-        if (cfg.whatsapp_display) SITE_CONFIG.whatsappDisplay = cfg.whatsapp_display;
-        if (cfg.general_email) SITE_CONFIG.generalEmail = cfg.general_email;
-        if (cfg.director_email) SITE_CONFIG.directorEmail = cfg.director_email;
-        if (cfg.contact_person) SITE_CONFIG.contactPerson = cfg.contact_person;
-        if (cfg.factory_base) SITE_CONFIG.factoryBase = cfg.factory_base;
-        if (cfg.production_lead_time) SITE_CONFIG.productionLeadTime = cfg.production_lead_time;
-        if (cfg.catalog_pdf_url) {
-          SITE_CONFIG.catalogPdfUrl = cfg.catalog_pdf_url;
-          document.querySelectorAll('[data-download-pdf]').forEach((a) => {
-            a.setAttribute('href', cfg.catalog_pdf_url);
-          });
-        }
-        if (cfg.meta_pixel_id && !SITE_CONFIG.metaPixelId) {
-          SITE_CONFIG.metaPixelId = cfg.meta_pixel_id;
-          initTrackingPixel();
-        }
+        applyCloudSiteSettings(cfg);
       }
 
       if (Array.isArray(cloudProducts) && cloudProducts.length > 0) {

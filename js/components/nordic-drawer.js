@@ -4,7 +4,7 @@
  *  2. Application Spaces & 6-Sector Specification Sheet
  *  3. Source Factory Craft, 4-Tier Wall Cross-Sections & ISPM-15 Forklift Crating
  */
-import { SITE_CONFIG } from '../data/site-config.js';
+import { SITE_CONFIG, toRootAssetUrl } from '../data/site-config.js';
 import { SECTORS, WALL_TIERS } from '../data/sectors-tiers.js';
 import { trackVisitorEvent } from '../data/visitor-tracker.js';
 import {
@@ -12,6 +12,8 @@ import {
   openQuoteDrawer,
   showNordicToast,
 } from './nordic-quote-drawer.js';
+
+const STATIC_POD_IDS = new Set(['ks-s', 'ks-m1', 'ks-m2', 'ks-l', 'ks-xl', 'ks-alu', 'ks-studio']);
 
 const FACTORY_GALLERY = [
   {
@@ -54,23 +56,24 @@ const FACTORY_GALLERY = [
 
 export function openProductDetailDrawer(product, startReal = false) {
   const slides = [
-    { src: product.scenePhoto, tag: 'Scene', caption: product.sceneCaption },
-    ...product.realPhotos.map((rp, idx) => ({
-      src: rp.src,
+    { src: toRootAssetUrl(product.scenePhoto), tag: 'Scene', caption: product.sceneCaption },
+    ...(product.realPhotos || []).map((rp, idx) => ({
+      src: toRootAssetUrl(rp.src),
       tag: `Real 0${idx + 1}`,
       caption: rp.label,
     })),
   ];
-  let idx = startReal ? 1 : 0;
+  let idx = startReal && slides.length > 1 ? 1 : 0;
   history.replaceState(null, '', `#pod=${product.id}`);
   trackVisitorEvent('view_product', product.code);
+  const hasStandalonePage = STATIC_POD_IDS.has(product.id);
 
   openDrawerShell({
     eyebrow: `${product.code} · ${product.capacity.toUpperCase()}`,
     html: `<div id="pd-dynamic"></div>`,
     footerHtml: `
       <button type="button" class="d-btn-dark" id="pd-quote-btn">Inquire ${product.code} Factory Quote →</button>
-      <a href="${SITE_CONFIG.catalogPdfUrl}" download="${SITE_CONFIG.catalogFileName}" class="d-btn-line" id="pd-pdf-btn">↓ PDF</a>
+      <a href="${toRootAssetUrl(SITE_CONFIG.catalogPdfUrl)}" download="${SITE_CONFIG.catalogFileName}" class="d-btn-line" id="pd-pdf-btn">↓ PDF</a>
     `,
     onMount(panel) {
       const host = panel.querySelector('#pd-dynamic');
@@ -94,7 +97,14 @@ export function openProductDetailDrawer(product, startReal = false) {
               .join('')}
           </div>
 
-          <h3 style="font-size:1.5rem;font-weight:600;margin-top:20px;letter-spacing:-0.02em;">${product.name}</h3>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:20px;flex-wrap:wrap;">
+            <h3 style="font-size:1.5rem;font-weight:600;letter-spacing:-0.02em;">${product.name}</h3>
+            ${
+              hasStandalonePage
+                ? `<a href="/pods/${product.id}/" style="font-family:var(--font-mono);font-size:0.72rem;font-weight:700;color:var(--gold-deep);text-decoration:underline;">Full Technical Page ↗</a>`
+                : ''
+            }
+          </div>
           <p style="font-size:0.9rem;color:var(--nordic-muted);margin-top:4px;">${product.subtitle}</p>
 
           <div class="d-spec-cards">
@@ -154,7 +164,7 @@ export function openSpacesDrawer(initialSectorId = 'office') {
           <div class="d-chip-row" style="margin-bottom:18px;">
             ${SECTORS.map((s) => `<button type="button" class="d-chip ${s.id === sec.id ? 'is-selected' : ''}" data-sid="${s.id}">${s.title}</button>`).join('')}
           </div>
-          <div class="d-main-photo" style="max-height:300px;"><img src="${sec.image}" alt="${sec.title}" /></div>
+          <div class="d-main-photo" style="max-height:300px;"><img src="${toRootAssetUrl(sec.image)}" alt="${sec.title}" /></div>
           <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--gold-deep);margin-top:16px;">${sec.tag}</div>
           <h3 style="font-size:1.38rem;font-weight:600;margin-top:6px;line-height:1.25;">${sec.headline}</h3>
           <p style="font-size:0.9rem;color:#454b56;margin-top:10px;line-height:1.65;">${sec.summary}</p>
@@ -189,7 +199,7 @@ export function openFactoryEnvironmentDrawer(initialIdx = 0) {
     html: `<div id="fe-dynamic"></div>`,
     footerHtml: `
       <button type="button" class="d-btn-dark" id="fe-quote-btn">Request Factory Quote / Video QC →</button>
-      <a href="${SITE_CONFIG.catalogPdfUrl}" download="${SITE_CONFIG.catalogFileName}" class="d-btn-line" id="fe-pdf">↓ PDF</a>
+      <a href="${toRootAssetUrl(SITE_CONFIG.catalogPdfUrl)}" download="${SITE_CONFIG.catalogFileName}" class="d-btn-line" id="fe-pdf">↓ PDF</a>
     `,
     onMount(panel) {
       const host = panel.querySelector('#fe-dynamic');
@@ -197,7 +207,7 @@ export function openFactoryEnvironmentDrawer(initialIdx = 0) {
         const cur = FACTORY_GALLERY[idx];
         host.innerHTML = `
           <div class="d-factory-stage">
-            <img src="${cur.src}" alt="${cur.title}" />
+            <img src="${toRootAssetUrl(cur.src)}" alt="${cur.title}" />
           </div>
           <div style="margin-top:14px;">
             <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--gold-deep);font-weight:700;letter-spacing:0.08em;">${cur.tag.toUpperCase()}</span>
@@ -208,7 +218,7 @@ export function openFactoryEnvironmentDrawer(initialIdx = 0) {
             ${FACTORY_GALLERY.map(
               (item, i) => `
               <button type="button" class="d-factory-thumb-btn ${i === idx ? 'is-active' : ''}" data-fidx="${i}">
-                <img src="${item.src}" alt="${item.tag}" />
+                <img src="${toRootAssetUrl(item.src)}" alt="${item.tag}" />
                 <span class="d-thumb-tag">${item.tag.split(' · ')[0]}</span>
               </button>
             `
@@ -248,7 +258,7 @@ export function openFactoryCraftDrawer() {
         ${WALL_TIERS.map(
           (t) => `
           <button type="button" class="d-tier-card" data-tier-quote="${t.quoteValue}">
-            <div style="height:126px;"><img src="${t.image}" alt="${t.name}" /></div>
+            <div style="height:126px;"><img src="${toRootAssetUrl(t.image)}" alt="${t.name}" /></div>
             <div style="padding:12px;">
               <div style="font-family:var(--font-mono);font-size:0.66rem;color:var(--gold-deep);font-weight:700;">${t.code} · ${t.thickness}</div>
               <div style="font-size:0.92rem;font-weight:600;margin-top:2px;color:var(--nordic-ink);">${t.name}</div>
@@ -262,7 +272,7 @@ export function openFactoryCraftDrawer() {
     `,
     footerHtml: `
       <button type="button" class="d-btn-dark" id="fc-quote-btn">Request Custom Wall Tier Quote →</button>
-      <a href="${SITE_CONFIG.catalogPdfUrl}" download="${SITE_CONFIG.catalogFileName}" class="d-btn-line" id="fc-pdf">↓ PDF</a>
+      <a href="${toRootAssetUrl(SITE_CONFIG.catalogPdfUrl)}" download="${SITE_CONFIG.catalogFileName}" class="d-btn-line" id="fc-pdf">↓ PDF</a>
     `,
     onMount(panel) {
       panel.querySelectorAll('[data-tier-quote]').forEach((card) => {

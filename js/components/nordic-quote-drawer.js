@@ -4,6 +4,7 @@
  */
 import {
   SITE_CONFIG,
+  toRootAssetUrl,
   buildWhatsAppUrl,
   buildMailtoUrl,
   trackConversionEvent,
@@ -297,7 +298,7 @@ export function openQuoteDrawer(prefill = {}) {
       <a href="${buildMailtoUrl(formatQuoteMessage())}" class="d-btn-line" id="dq-send-mail" title="Email ${SITE_CONFIG.directorEmail}">
         ✉ Email
       </a>
-      <a href="${SITE_CONFIG.catalogPdfUrl}" download="${SITE_CONFIG.catalogFileName}" class="d-btn-line" id="dq-pdf-dl">↓ PDF</a>
+      <a href="${toRootAssetUrl(SITE_CONFIG.catalogPdfUrl)}" download="${SITE_CONFIG.catalogFileName}" class="d-btn-line" id="dq-pdf-dl">↓ PDF</a>
     `,
     onMount(panel) {
       const preview = panel.querySelector('#dq-preview');

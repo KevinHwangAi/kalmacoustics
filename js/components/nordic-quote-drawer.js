@@ -12,6 +12,7 @@ import { WALL_TIERS } from '../data/sectors-tiers.js';
 import {
   sbInsertPublicInquiry,
 } from '../data/supabase-client.js';
+import { trackVisitorEvent } from '../data/visitor-tracker.js';
 import { renderQrSvg } from '../vendor/qr-svg.js';
 
 let dynamicModelCodes = ['KS-S', 'KS-M1', 'KS-M2', 'KS-L', 'KS-XL', 'KS-ALU', 'KS-STUDIO', 'CUSTOM-CAD'];
@@ -214,6 +215,7 @@ export function openQuoteDrawer(prefill = {}) {
   const wallTierOptions = WALL_TIERS.map((t) => [t.shortChip, t.quoteValue]);
 
   history.replaceState(null, '', '#quote');
+  trackVisitorEvent('open_quote', Array.from(quoteState.models).join(', '));
 
   openDrawerShell({
     eyebrow: '4-STEP DIRECT FACTORY QUOTATION',
@@ -414,17 +416,20 @@ export function openQuoteDrawer(prefill = {}) {
 
       sendWaLink.addEventListener('click', () => {
         captureLeadSilently('whatsapp', preview.value);
+        trackVisitorEvent('submit_quote', `WhatsApp · ${Array.from(quoteState.models).join(', ')}`);
         trackConversionEvent('Lead', { content_name: 'WhatsApp_B2B_Quote' });
         showNordicToast(`Opening WhatsApp chat with Kevin (${SITE_CONFIG.whatsappDisplay})...`);
       });
 
       sendMailLink?.addEventListener('click', () => {
         captureLeadSilently('email', preview.value);
+        trackVisitorEvent('submit_quote', `Email · ${Array.from(quoteState.models).join(', ')}`);
         trackConversionEvent('Lead', { content_name: 'Email_B2B_Quote' });
         showNordicToast(`Opening email draft to ${SITE_CONFIG.directorEmail}...`);
       });
 
       panel.querySelector('#dq-pdf-dl').addEventListener('click', () => {
+        trackVisitorEvent('download_pdf', 'Quote Drawer PDF');
         trackConversionEvent('Contact', { content_name: 'Catalog_2026_PDF' });
         showNordicToast('Downloading KalmSpace 2026 Product Catalog PDF...');
       });

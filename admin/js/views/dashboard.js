@@ -17,6 +17,12 @@ export function renderDashboard(container, { navigate, setTopActions }) {
     .filter((i) => i.nextFollowUp && i.nextFollowUp <= today)
     .sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp));
 
+  const externalVisitors = (state.visitors || []).filter(
+    (v) => !v.isAdminDevice && v.eventType !== 'admin_login'
+  );
+  const externalUniqueIps = new Set(externalVisitors.map((v) => v.ipAddress || v.visitorId)).size;
+  const adminSelfLogs = (state.visitors || []).length - externalVisitors.length;
+
   setTopActions(`
     <button type="button" class="adm-btn adm-btn-ghost" id="dash-go-series">+ 新增产品系列</button>
     <button type="button" class="adm-btn adm-btn-primary" id="dash-go-inq">管理询盘线索 →</button>
@@ -69,15 +75,19 @@ export function renderDashboard(container, { navigate, setTopActions }) {
     </div>
 
     <div class="adm-kpi-grid">
-      <div class="adm-kpi-card">
-        <span class="adm-kpi-label">产品系列总数</span>
-        <strong class="adm-kpi-value">${state.series.length}</strong>
-        <span class="adm-kpi-hint">已上线 ${publishedSeries.length} 个 · 草稿 ${state.series.length - publishedSeries.length} 个</span>
+      <div class="adm-kpi-card" style="cursor:pointer;" data-nav="visitors" title="点击查看访客公网 IP 与跳转来源明细">
+        <span class="adm-kpi-label">外部访客（独立 IP）</span>
+        <strong class="adm-kpi-value" style="color:#146c43;">${state.visitorTableMissing ? '待激活' : externalUniqueIps}</strong>
+        <span class="adm-kpi-hint">${
+          state.visitorTableMissing
+            ? '点击进入激活访客日志表 →'
+            : `外部动作 ${externalVisitors.length} 次 · 本机记录 ${adminSelfLogs} 次`
+        }</span>
       </div>
       <div class="adm-kpi-card">
         <span class="adm-kpi-label">在库 SKU 产品</span>
         <strong class="adm-kpi-value">${state.products.length}</strong>
-        <span class="adm-kpi-hint">已上架 ${publishedProducts.length} 款 · 草稿 ${draftProducts.length} 款</span>
+        <span class="adm-kpi-hint">${state.series.length} 个系列（已上架 ${publishedProducts.length} 款 · 草稿 ${draftProducts.length} 款）</span>
       </div>
       <div class="adm-kpi-card">
         <span class="adm-kpi-label">跟进中 B2B 线索</span>

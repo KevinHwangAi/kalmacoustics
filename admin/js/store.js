@@ -18,6 +18,7 @@ import {
   mapInquiryToDb,
   mapSettingsFromDb,
   mapSettingsToDb,
+  mapVisitorLogFromDb,
 } from '../../js/data/supabase-client.js';
 
 const seedFallback = buildSeedState();
@@ -30,6 +31,8 @@ let state = {
   series: [],
   products: [],
   inquiries: [],
+  visitors: [],
+  visitorTableMissing: false,
   settings: { ...seedFallback.settings },
 };
 
@@ -54,11 +57,17 @@ export function getState() {
 export async function syncFromSupabase() {
   state.syncing = true;
   try {
-    const [seriesRows, productRows, inquiryRows, settingsRows] = await Promise.all([
+    const [seriesRows, productRows, inquiryRows, settingsRows, visitorResult] = await Promise.all([
       sbSelect('series', 'select=*&order=sort_order.asc'),
       sbSelect('products', 'select=*&order=sort_order.asc'),
       sbSelect('inquiries', 'select=*&order=created_at.desc'),
       sbSelect('site_settings', 'select=*&id=eq.global'),
+      sbSelect('visitor_logs', 'select=*&order=created_at.desc&limit=500')
+        .then((rows) => ({ rows: rows || [], missing: false }))
+        .catch((err) => {
+          const isMissing = err?.status === 404 || err?.code === 'PGRST205' || /visitor_logs/i.test(err?.message || '');
+          return { rows: [], missing: isMissing };
+        }),
     ]);
 
     state = {
@@ -69,6 +78,8 @@ export async function syncFromSupabase() {
       series: (seriesRows || []).map(mapSeriesFromDb),
       products: (productRows || []).map(mapProductFromDb),
       inquiries: (inquiryRows || []).map(mapInquiryFromDb),
+      visitors: (visitorResult.rows || []).map(mapVisitorLogFromDb),
+      visitorTableMissing: Boolean(visitorResult.missing),
       settings: mapSettingsFromDb(settingsRows?.[0], seedFallback.settings),
     };
     notify();
@@ -160,6 +171,19 @@ export async function updateInquiryStage(inquiryId, stage) {
 export async function deleteInquiry(inquiryId) {
   await sbDelete('inquiries', `id=eq.${encodeURIComponent(inquiryId)}`);
   state.inquiries = state.inquiries.filter((i) => i.id !== inquiryId);
+  notify();
+}
+
+/* ---------- 访客与流量日志 ---------- */
+export async function deleteVisitorLog(logId) {
+  await sbDelete('visitor_logs', `id=eq.${encodeURIComponent(logId)}`);
+  state.visitors = state.visitors.filter((v) => v.id !== logId);
+  notify();
+}
+
+export async function clearAdminDeviceVisitorLogs() {
+  await sbDelete('visitor_logs', 'is_admin_device=eq.true');
+  state.visitors = state.visitors.filter((v) => !v.isAdminDevice);
   notify();
 }
 

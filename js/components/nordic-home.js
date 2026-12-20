@@ -10,6 +10,7 @@ import {
   mapProductFromDb,
   mapCloudProductToStorefrontPod,
 } from '../data/supabase-client.js';
+import { trackVisitorEvent } from '../data/visitor-tracker.js';
 import {
   openProductDetailDrawer,
   openSpacesDrawer,
@@ -37,6 +38,7 @@ const SHORT_TITLES = {
 
 export function initNordicHomepage() {
   initTrackingPixel();
+  trackVisitorEvent('page_view', window.location.hash || '首页');
 
   const header = document.getElementById('n-header');
   const menuBtn = document.getElementById('n-menu-btn');
@@ -196,6 +198,7 @@ export function initNordicHomepage() {
 
   document.querySelectorAll('[data-download-pdf]').forEach((el) => {
     el.addEventListener('click', () => {
+      trackVisitorEvent('download_pdf', '2026 Product Catalog PDF');
       trackConversionEvent('Contact', { content_name: 'Catalog_2026_PDF' });
       showNordicToast(`Downloading ${SITE_CONFIG.catalogFileName}...`);
     });
@@ -203,6 +206,7 @@ export function initNordicHomepage() {
 
   document.querySelectorAll('[data-email-link]').forEach((el) => {
     el.addEventListener('click', () => {
+      trackVisitorEvent('click_email', SITE_CONFIG.generalEmail);
       trackConversionEvent('Contact', { content_name: 'Footer_Email_Inquiry' });
       showNordicToast(`Opening email to ${SITE_CONFIG.generalEmail}...`);
     });

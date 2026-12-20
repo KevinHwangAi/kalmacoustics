@@ -8,7 +8,12 @@ import {
   signOut,
   verifyAdminAccess,
 } from '../../js/data/supabase-client.js';
+import {
+  markCurrentDeviceAsAdmin,
+  trackVisitorEvent,
+} from '../../js/data/visitor-tracker.js';
 import { renderDashboard } from './views/dashboard.js';
+import { renderVisitors } from './views/visitors.js';
 import { renderInquiries } from './views/inquiries.js';
 import { renderSeries } from './views/series.js';
 import { renderProducts } from './views/products.js';
@@ -19,6 +24,11 @@ const ROUTES = {
     title: '数据总览',
     sub: 'KalmAcoustics 母品牌 · Supabase 云端实时运营视图',
     render: renderDashboard,
+  },
+  visitors: {
+    title: '访客与流量雷达',
+    sub: '查看访客公网 IP、所在国家城市、跳转来源网站与站内查看产品轨迹',
+    render: renderVisitors,
   },
   inquiries: {
     title: '询盘线索 CRM',
@@ -48,9 +58,16 @@ let pendingParams = null;
 function updateBadges() {
   const s = getState();
   const activeInq = s.inquiries.filter((i) => !['won', 'lost'].includes(i.stage)).length;
+  const externalIps = new Set(
+    (s.visitors || [])
+      .filter((v) => !v.isAdminDevice && v.eventType !== 'admin_login')
+      .map((v) => v.ipAddress || v.visitorId)
+  ).size;
+  const visBadge = document.getElementById('nav-badge-visitors');
   const inqBadge = document.getElementById('nav-badge-inquiries');
   const srBadge = document.getElementById('nav-badge-series');
   const prBadge = document.getElementById('nav-badge-products');
+  if (visBadge) visBadge.textContent = String(externalIps);
   if (inqBadge) inqBadge.textContent = String(activeInq);
   if (srBadge) srBadge.textContent = String(s.series.length);
   if (prBadge) prBadge.textContent = String(s.products.length);
@@ -116,6 +133,10 @@ function showAuthError(msg) {
 }
 
 async function enterAuthenticatedConsole(adminEmail) {
+  // 登录过后台的设备自动持久打上 [管理员本机] 标记
+  if (localStorage.getItem('kalmacoustics_admin_device_v1') === null) {
+    markCurrentDeviceAsAdmin(true);
+  }
   const authScreen = document.getElementById('adm-auth-screen');
   const appEl = document.getElementById('adm-app');
   const emailEl = document.getElementById('adm-admin-email');
@@ -207,6 +228,8 @@ async function boot() {
         }
         return;
       }
+      markCurrentDeviceAsAdmin(true);
+      trackVisitorEvent('admin_login', check.email);
       await enterAuthenticatedConsole(check.email);
       showToast('登录成功');
     } catch {

@@ -6,6 +6,7 @@
  */
 import { SITE_CONFIG } from '../data/site-config.js';
 import { SECTORS, WALL_TIERS } from '../data/sectors-tiers.js';
+import { trackVisitorEvent } from '../data/visitor-tracker.js';
 import {
   openDrawerShell,
   openQuoteDrawer,
@@ -62,13 +63,14 @@ export function openProductDetailDrawer(product, startReal = false) {
   ];
   let idx = startReal ? 1 : 0;
   history.replaceState(null, '', `#pod=${product.id}`);
+  trackVisitorEvent('view_product', product.code);
 
   openDrawerShell({
     eyebrow: `${product.code} · ${product.capacity.toUpperCase()}`,
     html: `<div id="pd-dynamic"></div>`,
     footerHtml: `
       <button type="button" class="d-btn-dark" id="pd-quote-btn">Inquire ${product.code} Factory Quote →</button>
-      <a href="${SITE_CONFIG.catalogPdfUrl}" download="${SITE_CONFIG.catalogFileName}" class="d-btn-line">↓ PDF</a>
+      <a href="${SITE_CONFIG.catalogPdfUrl}" download="${SITE_CONFIG.catalogFileName}" class="d-btn-line" id="pd-pdf-btn">↓ PDF</a>
     `,
     onMount(panel) {
       const host = panel.querySelector('#pd-dynamic');
@@ -128,6 +130,9 @@ export function openProductDetailDrawer(product, startReal = false) {
           ...(matchedTier ? { wallTier: matchedTier } : {}),
         });
       });
+      panel.querySelector('#pd-pdf-btn')?.addEventListener('click', () => {
+        trackVisitorEvent('download_pdf', `${product.code} Drawer PDF`);
+      });
     },
   });
 }
@@ -135,6 +140,7 @@ export function openProductDetailDrawer(product, startReal = false) {
 export function openSpacesDrawer(initialSectorId = 'office') {
   let activeId = initialSectorId;
   history.replaceState(null, '', `#space=${activeId}`);
+  trackVisitorEvent('view_space', activeId);
 
   openDrawerShell({
     eyebrow: '6 COMMERCIAL & INSTITUTIONAL ENVIRONMENTS',
@@ -176,6 +182,7 @@ export function openSpacesDrawer(initialSectorId = 'office') {
 export function openFactoryEnvironmentDrawer(initialIdx = 0) {
   let idx = Math.min(Math.max(Number(initialIdx) || 0, 0), FACTORY_GALLERY.length - 1);
   history.replaceState(null, '', `#factory=${idx}`);
+  trackVisitorEvent('view_factory', FACTORY_GALLERY[idx]?.tag || 'Factory');
 
   openDrawerShell({
     eyebrow: 'PANYU, GUANGZHOU & FOSHAN · SOURCE FACTORY ENVIRONMENT',
@@ -218,6 +225,7 @@ export function openFactoryEnvironmentDrawer(initialIdx = 0) {
       render();
       panel.querySelector('#fe-quote-btn').addEventListener('click', () => openQuoteDrawer());
       panel.querySelector('#fe-pdf').addEventListener('click', () => {
+        trackVisitorEvent('download_pdf', 'Factory Drawer PDF');
         showNordicToast('Downloading 2026 English Product Catalog PDF...');
       });
     },
@@ -226,6 +234,7 @@ export function openFactoryEnvironmentDrawer(initialIdx = 0) {
 
 export function openFactoryCraftDrawer() {
   history.replaceState(null, '', '#walls');
+  trackVisitorEvent('view_walls', '4-Tier Walls');
 
   openDrawerShell({
     eyebrow: '4-TIER ACOUSTIC WALL ENGINEERING',
@@ -271,6 +280,7 @@ export function openFactoryCraftDrawer() {
         openQuoteDrawer({ role: 'Fit-Out / Engineering Contractor' });
       });
       panel.querySelector('#fc-pdf').addEventListener('click', () => {
+        trackVisitorEvent('download_pdf', '4-Tier Walls PDF');
         showNordicToast('Downloading 2026 English Product Catalog PDF...');
       });
     },

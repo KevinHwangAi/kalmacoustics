@@ -428,6 +428,24 @@ export function mapSettingsToDb(s) {
   };
 }
 
+export function mapVisitorLogFromDb(r) {
+  return {
+    id: r.id,
+    visitorId: r.visitor_id || '',
+    ipAddress: r.ip_address || '未知 IP',
+    country: r.country || '未识别地区',
+    city: r.city || '',
+    deviceType: r.device_type || '未知终端',
+    sourceLabel: r.source_label || '直接访问',
+    referrerUrl: r.referrer_url || '',
+    pagePath: r.page_path || '/',
+    eventType: r.event_type || 'page_view',
+    targetCode: r.target_code || '',
+    isAdminDevice: Boolean(r.is_admin_device),
+    createdAtIso: r.created_at || '',
+  };
+}
+
 /**
  * 将云端 products 表记录转换为前台 KalmSpace 静音舱卡片/详情抽屉所需结构
  */

@@ -8,6 +8,7 @@ Features:
 """
 import argparse
 import http.server
+import json
 import mimetypes
 import os
 import re
@@ -17,7 +18,12 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
+
+SUPABASE_URL = "https://wbhtriawmyermoecktst.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Wsjf_pC94cHV5WHWzEndxg_upyVCSRm"
 
 WEB_ROOT = os.path.dirname(os.path.abspath(__file__))
 WATCH_EXTENSIONS = {".html", ".css", ".js", ".json", ".svg"}
@@ -77,12 +83,81 @@ class RangeAndLiveReloadHandler(http.server.SimpleHTTPRequestHandler):
         super().__init__(*args, directory=WEB_ROOT, **kwargs)
 
     def log_message(self, fmt, *args):
-        if len(args) > 0 and "/__livereload_version" in str(args[0]):
+        if len(args) > 0 and ("/__livereload_version" in str(args[0]) or "/api/track" in str(args[0])):
             return
         try:
             super().log_message(fmt, *args)
         except OSError:
             pass
+
+    def do_POST(self):
+        if not self.path.startswith("/api/track"):
+            self.send_response(404)
+            self.end_headers()
+            return
+
+        length = int(self.headers.get("Content-Length", "0") or "0")
+        raw_body = self.rfile.read(min(length, 65536)) if length > 0 else b"{}"
+        try:
+            body = json.loads(raw_body.decode("utf-8"))
+        except Exception:
+            body = {}
+
+        xff = self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+        client_ip = xff or (self.client_address[0] if self.client_address else "127.0.0.1")
+        is_local = client_ip in ("127.0.0.1", "::1", "localhost")
+
+        row = {
+            "visitor_id": str(body.get("visitor_id") or "")[:64],
+            "ip_address": f"{client_ip} (本地测试)" if is_local else client_ip[:80],
+            "country": str(body.get("country") or ("本地环境 (Local)" if is_local else ""))[:80],
+            "city": str(body.get("city") or ("Localhost" if is_local else ""))[:80],
+            "device_type": str(body.get("device_type") or "")[:60],
+            "source_label": str(body.get("source_label") or "直接访问")[:120],
+            "referrer_url": str(body.get("referrer_url") or "")[:1900],
+            "page_path": str(body.get("page_path") or "/")[:480],
+            "event_type": str(body.get("event_type") or "page_view")[:50],
+            "target_code": str(body.get("target_code") or "")[:180],
+            "is_admin_device": bool(body.get("is_admin_device")),
+        }
+
+        resp_payload = {
+            "ok": True,
+            "ip": row["ip_address"],
+            "country": row["country"],
+            "city": row["city"],
+        }
+        status_code = 200
+        try:
+            req = urllib.request.Request(
+                f"{SUPABASE_URL}/rest/v1/visitor_logs",
+                data=json.dumps(row).encode("utf-8"),
+                method="POST",
+                headers={
+                    "apikey": SUPABASE_PUBLISHABLE_KEY,
+                    "Content-Type": "application/json",
+                    "Prefer": "return=minimal",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=4) as _:
+                pass
+        except urllib.error.HTTPError as e:
+            status_code = 202
+            resp_payload["ok"] = False
+            resp_payload["status"] = e.code
+        except Exception as e:
+            status_code = 202
+            resp_payload["ok"] = False
+            resp_payload["network_fallback"] = True
+            resp_payload["error"] = str(e)[:160]
+
+        out = json.dumps(resp_payload).encode("utf-8")
+        self.send_response(status_code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
 
     def do_GET(self):
         if self.path.startswith("/__livereload_version"):

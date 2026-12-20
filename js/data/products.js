@@ -1,0 +1,226 @@
+/**
+ * KalmSpace 7 Approved Commercial Soundproof Pod SKUs
+ * Each SKU carries:
+ *  - Clean 1:1 commercial architectural scene photo
+ *  - 2 authentic 100% real showroom / workshop / hardware macro photos
+ *  - B2B MOQ & technical specifications (zero retail price tags exposed)
+ */
+export const PRODUCTS = [
+  {
+    id: 'ks-s',
+    code: 'KS-S',
+    category: 'focus',
+    badge: 'Best-Selling Solo Booth',
+    name: 'Solo Focus & Call Booth',
+    subtitle: 'Compact 1-Person Executive Phone, Telehealth & Video Call Cabin',
+    extSize: '1000 × 1000 × 2220 mm',
+    intSize: '880 × 880 × 2000 mm',
+    footprintSqm: '1.0 m²',
+    capacity: '1 Person',
+    moq: 'MOQ: 2 Units (1-Unit Dealer Sample Accepted)',
+    sectors: ['Corporate Offices', 'University Libraries', 'Telehealth Calls', 'Sales Floors'],
+    scenePhoto: './assets/products/clean/ks-s.jpg',
+    sceneCaption: 'Architectural Commercial Scene · Grade-A Corporate Floor',
+    realPhotos: [
+      {
+        src: './assets/products/real/ks-s-real-1.jpg',
+        label: 'Real Showroom Interior · Fluted Felt & Ergonomic Stool',
+      },
+      {
+        src: './assets/products/real/ks-s-real-2.jpg',
+        label: 'Real Multi-Layer Damped Acoustic Wall Sample',
+      },
+    ],
+    highlights: [
+      'Natural oak laptop desk + height-adjustable ergonomic bar stool included',
+      'S-labyrinth silent fresh-air system refreshes cabin air every 2–3 minutes',
+      'Pre-wired 110V–240V local socket (UK/GCC, US, EU) + USB-A/C + CAT6 RJ45',
+    ],
+  },
+  {
+    id: 'ks-m1',
+    code: 'KS-M1',
+    category: 'focus',
+    badge: 'Full-Day Ergonomic Pod',
+    name: 'Workstation & Telehealth Pod',
+    subtitle: 'Spacious 1–2 Person Deep-Work & Medical Consultation Cabin',
+    extSize: '1280 × 1200 × 2220 mm',
+    intSize: '1160 × 1080 × 2000 mm',
+    footprintSqm: '1.54 m²',
+    capacity: '1–2 Persons',
+    moq: 'MOQ: 1 Unit · Tiered Discounts at 3+ & 10+ Units',
+    sectors: ['Hospitals & Clinics', 'Executive Deep Work', 'University Faculty', 'R&D Centers'],
+    scenePhoto: './assets/products/clean/ks-m1.jpg',
+    sceneCaption: 'Architectural Commercial Scene · Executive & Clinical Suite',
+    realPhotos: [
+      {
+        src: './assets/products/real/ks-m1-real-1.jpg',
+        label: 'Real Showroom Matte-Black Frame Exterior Unit',
+      },
+      {
+        src: './assets/products/real/ks-m1-real-2.jpg',
+        label: 'Real Staff Full-Size Chair & Dual-Monitor Scale Proof',
+      },
+    ],
+    highlights: [
+      '45% larger interior floor fits a full-size executive task chair & dual monitors',
+      '3 selectable acoustic wall grades tailored to clinical or open-office privacy',
+      'Installs in 1.5 hours with zero drywall dust, building permits, or downtime',
+    ],
+  },
+  {
+    id: 'ks-m2',
+    code: 'KS-M2',
+    category: 'meeting',
+    badge: 'Advisory & Gov Standard',
+    name: '2-Person Consultation Pod',
+    subtitle: 'Turnkey Face-to-Face Private Advisory, Banking & HR Cabin',
+    extSize: '1500 × 1280 × 2220 mm',
+    intSize: '1380 × 1160 × 2000 mm',
+    footprintSqm: '1.92 m²',
+    capacity: '2 Persons',
+    moq: 'MOQ: 1 Unit · Tiered Project Pricing at 3+ & 10+ Units',
+    sectors: ['Government Service Halls', 'VIP Banking & Legal', 'HR Interviews', 'Commercial Offices'],
+    scenePhoto: './assets/products/clean/ks-m2.jpg',
+    sceneCaption: 'Architectural Commercial Scene · 1-on-1 Advisory Cabin',
+    realPhotos: [
+      {
+        src: './assets/products/real/ks-m2-real-1.jpg',
+        label: 'Real Showroom Acoustic Interior & Seating Finish',
+      },
+      {
+        src: './assets/products/real/ks-m2-real-2.jpg',
+        label: 'Real Dual Rotary Dimmer & Airflow Control Panel',
+      },
+    ],
+    highlights: [
+      'Available turnkey with dual facing booth sofas + center oak table, or open-floor',
+      'Double tempered safety acoustic glass door with automotive-grade magnetic seals',
+      '100% neutral white-label crating & custom RAL exterior finishes for fit-out tenders',
+    ],
+  },
+  {
+    id: 'ks-l',
+    code: 'KS-L',
+    category: 'meeting',
+    badge: 'Flagship 4-Person Room',
+    name: '4-Person Acoustic Meeting Pod',
+    subtitle: 'Instant Zero-Drywall Team Huddle & Client Negotiation Suite',
+    extSize: '1800 × 1500 × 2220 mm',
+    intSize: '1680 × 1380 × 2000 mm',
+    footprintSqm: '2.70 m²',
+    capacity: '4 Persons',
+    moq: 'MOQ: 1 Unit · Wholesale Tiers at 3+ & 10+ Units',
+    sectors: ['Corporate Headquarters', 'Co-Working Hubs', 'Hospital Case Reviews', 'Gov Agencies'],
+    scenePhoto: './assets/products/clean/ks-l.jpg',
+    sceneCaption: 'Architectural Commercial Scene · 4-Person Executive Huddle',
+    realPhotos: [
+      {
+        src: './assets/products/real/ks-l-real-1.jpg',
+        label: 'Real Showroom Pearl-White 4-Person Cabin Front',
+      },
+      {
+        src: './assets/products/real/ks-l-real-2.jpg',
+        label: 'Real Curved Leather Booth Sofas & Natural Oak Table',
+      },
+    ],
+    highlights: [
+      'Replaces costly permanent meeting room construction — relocatable in 2 hours',
+      'Optional dual curved leather booth sofas + oak table or empty floor for own chairs',
+      '1:1 custom architectural CAD width/height modifications with $0 mold fee',
+    ],
+  },
+  {
+    id: 'ks-xl',
+    code: 'KS-XL',
+    category: 'meeting',
+    badge: 'Executive Boardroom',
+    name: '6-Person Boardroom Pod',
+    subtitle: 'Wide-Span 3-Glass Executive Video-Conference & Medical Board Cabin',
+    extSize: '2000 × 1800 × 2220 mm',
+    intSize: '1880 × 1680 × 2000 mm',
+    footprintSqm: '3.60 m²',
+    capacity: '4–6 Persons',
+    moq: 'MOQ: 1 Unit · Contractor & Distributor Project Pricing',
+    sectors: ['Executive Suites', 'Hospital Multidisciplinary Boards', 'University Seminars', 'Ministries'],
+    scenePhoto: './assets/products/clean/ks-xl.jpg',
+    sceneCaption: 'Architectural Commercial Scene · 6-Person Video Boardroom',
+    realPhotos: [
+      {
+        src: './assets/products/real/ks-xl-real-1.jpg',
+        label: 'Real Workshop Wide-Span 3-Glass Custom Cabin',
+      },
+      {
+        src: './assets/products/real/ks-xl-real-2.jpg',
+        label: 'Real 10cm Forklift-Skid ISPM-15 Export Plywood Crate',
+      },
+    ],
+    highlights: [
+      'Reinforced interior center wall engineered for 55"–65" conference display mounting',
+      'Modular flat-pack panel engineering fits standard commercial freight elevators',
+      'Custom extended lengths up to 2.4m–3.0m available on Panyu extrusion line',
+    ],
+  },
+  {
+    id: 'ks-alu',
+    code: 'KS-ALU',
+    category: 'specialty',
+    badge: 'Full-Aluminum Clad',
+    name: 'Full-Aluminum Atrium Flagship',
+    subtitle: 'Anodized Metallic Shell for High-Noise Facilities & Covered Terraces',
+    extSize: 'Custom 1P – 6P Footprints',
+    intSize: 'Tailored to Architectural CAD',
+    footprintSqm: '1.0 – 3.6+ m²',
+    capacity: '1–6 Persons (Built-to-Order)',
+    moq: 'MOQ: 1 Unit (Built-to-Order Project Specification)',
+    sectors: ['Covered Corporate Atriums', 'Shaded Campus Walkways', 'Hotel Verandas', 'Industrial Offices'],
+    scenePhoto: './assets/products/clean/ks-alu.jpg',
+    sceneCaption: 'Architectural Commercial Scene · Covered Semi-Outdoor Atrium',
+    realPhotos: [
+      {
+        src: './assets/products/real/ks-alu-real-1.jpg',
+        label: 'Real Brushed Aluminum Clad Multi-Layer Wall Sample',
+      },
+      {
+        src: './assets/products/real/ks-alu-real-2.jpg',
+        label: 'Real Double Hollow Tempered Acoustic Glass Macro',
+      },
+    ],
+    highlights: [
+      'Sleek rounded-corner single-door silhouette clad in full anodized aluminum exterior',
+      'Higher surface mass + moisture/humidity durability for sheltered semi-outdoor zones',
+      '1-on-1 live pre-shipment workshop assembly & electrical video QC before crating',
+    ],
+  },
+  {
+    id: 'ks-studio',
+    code: 'KS-STUDIO',
+    category: 'specialty',
+    badge: 'Level-3 Broadcast Spec',
+    name: 'Livestream & Podcast Studio Pod',
+    subtitle: 'Zero-Echo Acoustic Recording, Voiceover & E-Commerce Creator Cabin',
+    extSize: '1280×1200 or 1500×1280 × 2220 mm',
+    intSize: 'Solo Creator or Dual-Host Layout',
+    footprintSqm: '1.54 / 1.92 m²',
+    capacity: '1–2 Creators',
+    moq: 'MOQ: 1 Unit · Multi-Room MCN Agency Batch Discounts',
+    sectors: ['Livestream Agencies', 'Podcast & Voiceover Studios', 'Media Academies', 'Creator Hubs'],
+    scenePhoto: './assets/products/clean/ks-studio.jpg',
+    sceneCaption: 'Architectural Commercial Scene · Broadcast & Podcast Suite',
+    realPhotos: [
+      {
+        src: './assets/products/real/ks-studio-real-1.jpg',
+        label: 'Real Showroom High-Isolation Studio Cabin Build',
+      },
+      {
+        src: './assets/products/real/ks-studio-real-2.jpg',
+        label: 'Real 4000K High-CRI Linear LED & Silent Dual Air Vents',
+      },
+    ],
+    highlights: [
+      'Level-3 perimeter-damped wall core + high-density fluted felt eliminates room slap-echo',
+      'Ultra-low-noise S-labyrinth dual ventilation — zero microphone hum during 4-hour streams',
+      '4000K flicker-free high-CRI studio lighting + gigabit CAT6 LAN & multi-device power',
+    ],
+  },
+];

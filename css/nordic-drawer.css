@@ -1,0 +1,488 @@
+/* ==========================================================================
+   KalmSpace Nordic Slide-Over Detail Drawers, Cinema Modal & Toast UI
+   Houses full B2B Specs, Real Factory Photos, 4-Tier Walls & 4-Step Quote Funnel
+   off the homepage so the landing canvas stays 100% gallery-minimalist.
+   ========================================================================== */
+
+.n-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(12, 14, 18, 0.66);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s var(--ease-luxury);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.n-drawer-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.n-drawer-panel {
+  width: 100%;
+  max-width: 620px;
+  height: 100%;
+  background: #faf9f6;
+  color: var(--nordic-ink);
+  box-shadow: -24px 0 60px rgba(12, 14, 18, 0.18);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.34s var(--ease-luxury);
+}
+
+.n-drawer-backdrop.is-open .n-drawer-panel {
+  transform: translateX(0);
+}
+
+.n-drawer-head {
+  padding: 22px 28px;
+  border-bottom: 1px solid var(--nordic-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #faf9f6;
+}
+
+.n-drawer-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--nordic-muted);
+}
+
+.n-drawer-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--nordic-border-strong);
+  background: #fff;
+  color: var(--nordic-ink);
+  font-size: 1rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.n-drawer-close:hover {
+  background: var(--nordic-ink);
+  color: #fff;
+}
+
+.n-drawer-body {
+  padding: 26px 28px 36px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.n-drawer-foot {
+  padding: 18px 28px;
+  border-top: 1px solid var(--nordic-border);
+  background: #fff;
+  display: flex;
+  gap: 10px;
+}
+
+/* Drawer Gallery & Spec Blocks */
+.d-main-photo {
+  aspect-ratio: 1 / 1;
+  max-height: 370px;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--nordic-stone);
+}
+
+.d-thumb-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.d-thumb-btn {
+  border: 2px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+  height: 82px;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+  background: var(--nordic-stone);
+}
+
+.d-thumb-btn.is-active {
+  border-color: var(--nordic-ink);
+}
+
+.d-thumb-tag {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  background: rgba(18, 20, 24, 0.78);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Uncropped Full-View Factory Photo Stage & 3:4 Portrait Thumbnails */
+.d-factory-stage {
+  width: 100%;
+  border-radius: 16px;
+  background: #14171d;
+  padding: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.d-factory-stage img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.d-factory-thumbs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.d-factory-thumb-btn {
+  border: 2px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+  background: var(--nordic-stone);
+}
+
+.d-factory-thumb-btn.is-active {
+  border-color: var(--nordic-ink);
+  box-shadow: 0 4px 12px rgba(18, 20, 24, 0.16);
+}
+
+@media (max-width: 520px) {
+  .d-factory-thumbs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.d-spec-cards,
+.d-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 18px;
+}
+
+@media (max-width: 560px) {
+  .d-spec-cards,
+  .d-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+.d-spec-box {
+  background: #fff;
+  border: 1px solid var(--nordic-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.d-spec-box span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  color: var(--nordic-muted);
+}
+
+.d-spec-box strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  margin-top: 3px;
+}
+
+.d-list {
+  list-style: none;
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: #3c414b;
+}
+
+/* Drawer Form Controls (4-Step B2B Quote) */
+.d-step-group {
+  margin-bottom: 22px;
+}
+
+.d-step-lbl {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--nordic-muted);
+  margin-bottom: 9px;
+}
+
+.d-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.d-chip {
+  background: #fff;
+  border: 1px solid var(--nordic-border-strong);
+  color: var(--nordic-ink);
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.d-chip.is-selected {
+  background: var(--nordic-ink);
+  border-color: var(--nordic-ink);
+  color: #fff;
+}
+
+.d-input,
+.d-textarea {
+  width: 100%;
+  background: #fff;
+  border: 1px solid var(--nordic-border-strong);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.88rem;
+  color: var(--nordic-ink);
+  outline: none;
+}
+
+.d-input:focus,
+.d-textarea:focus {
+  border-color: var(--nordic-ink);
+}
+
+.d-textarea {
+  min-height: 132px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.d-btn-wa {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #1f8f5f;
+  color: #fff;
+  border: none;
+  padding: 14px 20px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.d-btn-wa:hover {
+  background: #18774e;
+  transform: translateY(-1px);
+}
+
+/* Live Dynamic Desktop Scan-to-WhatsApp QR Card */
+.d-qr-card {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid var(--nordic-border-strong);
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.d-qr-svg-box {
+  width: 116px;
+  height: 116px;
+  border-radius: 10px;
+  border: 1px solid var(--nordic-border);
+  padding: 5px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s var(--ease-luxury), box-shadow 0.22s ease;
+  transform-origin: bottom left;
+}
+
+.d-qr-svg-box:hover {
+  transform: scale(1.45);
+  box-shadow: 0 14px 36px rgba(12, 14, 18, 0.18);
+  z-index: 10;
+}
+
+.d-qr-svg-box svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.d-qr-live-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #1f8f5f;
+}
+
+.d-qr-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1f8f5f;
+  box-shadow: 0 0 0 3px rgba(31, 143, 95, 0.18);
+}
+
+.d-chip-sm {
+  padding: 5px 11px;
+  font-size: 0.74rem;
+}
+
+@media (max-width: 520px) {
+  .d-qr-card {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .d-qr-svg-box {
+    width: 92px;
+    height: 92px;
+  }
+}
+
+.d-btn-dark {
+  flex: 1;
+  background: var(--nordic-ink);
+  color: #fff;
+  border: none;
+  padding: 14px 20px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+
+.d-btn-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  color: var(--nordic-ink);
+  border: 1px solid var(--nordic-border-strong);
+  padding: 13px 16px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.d-btn-line:hover {
+  border-color: var(--nordic-ink);
+  background: #f5f3ee;
+}
+
+.d-tier-card {
+  background: #fff;
+  border: 1px solid var(--nordic-border);
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.d-tier-card:hover {
+  border-color: var(--nordic-ink);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(18, 20, 24, 0.08);
+}
+
+/* Non-Blocking Toast */
+.n-toast-host {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+@media (max-width: 740px) {
+  .n-drawer-head {
+    padding: 16px 20px;
+  }
+  .n-drawer-body {
+    padding: 18px 20px 26px;
+  }
+  .n-drawer-foot {
+    padding: 12px 18px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .n-drawer-foot .d-btn-wa {
+    flex: 1 1 100%;
+    white-space: nowrap;
+  }
+  .n-drawer-foot .d-btn-line {
+    flex: 1 1 calc(50% - 4px);
+  }
+  .n-toast-host {
+    left: 16px;
+    right: 16px;
+    bottom: 84px;
+    align-items: center;
+  }
+}
+
+.n-toast {
+  background: var(--nordic-ink);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
+}

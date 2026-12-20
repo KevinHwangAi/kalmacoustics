@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""
+KalmSpace Local Development Server (Default Port: 3008)
+Features:
+  1. Process Supervisor Auto-Restart: Watches dev_server.py itself and restarts automatically on change.
+  2. Browser Live-Reload: Watches .html / .css / .js / .json files and auto-refreshes connected browser tabs.
+  3. HTTP Range (206 Partial Content) Streaming: Required by Chrome/Safari HTML5 <video> for instant .mp4 playback & seeking.
+"""
+import argparse
+import http.server
+import mimetypes
+import os
+import re
+import signal
+import socketserver
+import subprocess
+import sys
+import threading
+import time
+
+WEB_ROOT = os.path.dirname(os.path.abspath(__file__))
+WATCH_EXTENSIONS = {".html", ".css", ".js", ".json", ".svg"}
+
+LIVERELOAD_SNIPPET = b"""
+<!-- KalmSpace Auto-Reload Dev Hook -->
+<script>
+(function() {
+  let lastVersion = null;
+  async function poll() {
+    try {
+      const res = await fetch('/__livereload_version', { cache: 'no-store' });
+      if (res.ok) {
+        const ver = await res.text();
+        if (lastVersion !== null && ver !== lastVersion) {
+          console.log('[KalmSpace Hot-Reload] Change detected, reloading...');
+          window.location.reload();
+          return;
+        }
+        lastVersion = ver;
+      }
+    } catch (_) {}
+    setTimeout(poll, 900);
+  }
+  poll();
+})();
+</script>
+"""
+
+
+def compute_workspace_version(root_dir: str) -> str:
+    latest_mtime = 0.0
+    file_count = 0
+    for dirpath, dirnames, filenames in os.walk(root_dir):
+        dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+        for fname in filenames:
+            ext = os.path.splitext(fname)[1].lower()
+            if ext in WATCH_EXTENSIONS:
+                file_count += 1
+                full = os.path.join(dirpath, fname)
+                try:
+                    m = os.path.getmtime(full)
+                    if m > latest_mtime:
+                        latest_mtime = m
+                except OSError:
+                    pass
+    return f"{file_count}:{latest_mtime:.6f}"
+
+
+class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+class RangeAndLiveReloadHandler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=WEB_ROOT, **kwargs)
+
+    def log_message(self, fmt, *args):
+        if len(args) > 0 and "/__livereload_version" in str(args[0]):
+            return
+        super().log_message(fmt, *args)
+
+    def do_GET(self):
+        if self.path.startswith("/__livereload_version"):
+            ver = compute_workspace_version(WEB_ROOT).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(ver)))
+            self.end_headers()
+            self.wfile.write(ver)
+            return
+
+        path = self.translate_path(self.path)
+        if os.path.isdir(path):
+            index_candidate = os.path.join(path, "index.html")
+            if os.path.exists(index_candidate):
+                path = index_candidate
+
+        if not os.path.isfile(path):
+            super().do_GET()
+            return
+
+        ext = os.path.splitext(path)[1].lower()
+        ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
+        if ext == ".js":
+            ctype = "application/javascript; charset=utf-8"
+        elif ext == ".css":
+            ctype = "text/css; charset=utf-8"
+
+        # Inject Live-Reload hook into HTML pages
+        if ext == ".html":
+            with open(path, "rb") as f:
+                raw = f.read()
+            if b"</body>" in raw:
+                body = raw.replace(b"</body>", LIVERELOAD_SNIPPET + b"</body>", 1)
+            else:
+                body = raw + LIVERELOAD_SNIPPET
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        # Support HTTP Byte-Range Requests for smooth MP4 / PDF streaming
+        file_size = os.path.getsize(path)
+        range_header = self.headers.get("Range")
+        if range_header:
+            m = re.match(r"bytes=(\d+)-(\d*)", range_header)
+            if m:
+                start = int(m.group(1))
+                end = int(m.group(2)) if m.group(2) else file_size - 1
+                end = min(end, file_size - 1)
+                if start <= end < file_size:
+                    length = end - start + 1
+                    self.send_response(206)
+                    self.send_header("Content-Type", ctype)
+                    self.send_header("Accept-Ranges", "bytes")
+                    self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+                    self.send_header("Content-Length", str(length))
+                    self.end_headers()
+                    with open(path, "rb") as f:
+                        f.seek(start)
+                        remaining = length
+                        while remaining > 0:
+                            chunk = f.read(min(65536, remaining))
+                            if not chunk:
+                                break
+                            try:
+                                self.wfile.write(chunk)
+                            except (BrokenPipeError, ConnectionResetError):
+                                break
+                            remaining -= len(chunk)
+                    return
+
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Content-Length", str(file_size))
+        self.end_headers()
+        with open(path, "rb") as f:
+            while True:
+                chunk = f.read(65536)
+                if not chunk:
+                    break
+                try:
+                    self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionResetError):
+                    break
+
+
+def run_worker(host: str, port: int):
+    parent_pid = os.getppid()
+
+    def _watch_parent():
+        while True:
+            time.sleep(1.5)
+            if os.getppid() != parent_pid:
+                os._exit(0)
+
+    threading.Thread(target=_watch_parent, daemon=True).start()
+    server = ThreadedHTTPServer((host, port), RangeAndLiveReloadHandler)
+    print(f"[KalmSpace Server] Running on http://localhost:{port} (Live-Reload + Range Video Enabled)", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+def run_supervisor(host: str, port: int):
+    script_path = os.path.abspath(__file__)
+    last_mtime = os.path.getmtime(script_path)
+    cmd = [sys.executable, script_path, "--worker", "--host", host, "--port", str(port)]
+    proc = subprocess.Popen(cmd)
+
+    def _shutdown(signum, _frame):
+        proc.terminate()
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, _shutdown)
+    signal.signal(signal.SIGINT, _shutdown)
+    print(f"[KalmSpace Supervisor] Watching {script_path} for auto-restart...", flush=True)
+    try:
+        while True:
+            time.sleep(1.0)
+            try:
+                cur_mtime = os.path.getmtime(script_path)
+            except OSError:
+                cur_mtime = last_mtime
+            if cur_mtime != last_mtime:
+                print("[KalmSpace Supervisor] Server script modified -> Auto-restarting server...", flush=True)
+                last_mtime = cur_mtime
+                proc.terminate()
+                try:
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                proc = subprocess.Popen(cmd)
+            elif proc.poll() is not None:
+                print("[KalmSpace Supervisor] Worker exited -> Auto-restarting...", flush=True)
+                proc = subprocess.Popen(cmd)
+    except KeyboardInterrupt:
+        proc.terminate()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="KalmSpace Hot-Reload B2B Web Dev Server")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=3008)
+    parser.add_argument("--worker", action="store_true")
+    args = parser.parse_args()
+
+    if args.worker:
+        run_worker(args.host, args.port)
+    else:
+        run_supervisor(args.host, args.port)
+
+
+if __name__ == "__main__":
+    main()

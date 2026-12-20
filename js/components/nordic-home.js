@@ -6,6 +6,11 @@
 import { PRODUCTS } from '../data/products.js';
 import { SITE_CONFIG, initTrackingPixel, trackConversionEvent } from '../data/site-config.js';
 import {
+  sbSelect,
+  mapProductFromDb,
+  mapCloudProductToStorefrontPod,
+} from '../data/supabase-client.js';
+import {
   openProductDetailDrawer,
   openSpacesDrawer,
   openFactoryEnvironmentDrawer,
@@ -14,6 +19,7 @@ import {
 import {
   closeDrawerShell,
   openQuoteDrawer,
+  setAvailableQuoteModelCodes,
   showNordicToast,
 } from './nordic-quote-drawer.js';
 
@@ -83,20 +89,36 @@ export function initNordicHomepage() {
   // Collection Grid Rendering (Default: Featured 4 on 1 row like Draft A, toggleable to All 7)
   const gridEl = document.getElementById('n-pod-grid');
   const filterBtns = document.querySelectorAll('[data-n-filter]');
+  let activeProducts = [...PRODUCTS];
   let currentFilter = 'featured';
   const realPhotoMode = {};
 
+  const getFeaturedProducts = () => {
+    const explicit = activeProducts.filter((p) => p.featured);
+    if (explicit.length) return explicit;
+    return FEATURED_FOUR_IDS.map((id) => activeProducts.find((p) => p.id === id)).filter(Boolean);
+  };
+
+  const syncCollectionTabCounts = () => {
+    const featuredCount = getFeaturedProducts().length;
+    const totalCount = activeProducts.length;
+    filterBtns.forEach((b) => {
+      if (b.dataset.nFilter === 'featured') b.textContent = `Featured (${featuredCount})`;
+      if (b.dataset.nFilter === 'all') b.textContent = `All ${totalCount} Models`;
+    });
+    const heroBtn = document.getElementById('hero-explore-all');
+    if (heroBtn) heroBtn.textContent = `Explore ${totalCount} Models`;
+  };
+
   const renderPods = () => {
     if (!gridEl) return;
-    const list =
-      currentFilter === 'featured'
-        ? FEATURED_FOUR_IDS.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean)
-        : PRODUCTS;
+    const list = currentFilter === 'featured' ? getFeaturedProducts() : activeProducts;
 
     gridEl.innerHTML = list
       .map((p) => {
         const isReal = Boolean(realPhotoMode[p.id]);
-        const imgSrc = isReal ? p.realPhotos[0].src : p.scenePhoto;
+        const realSrc = p.realPhotos?.[0]?.src || p.scenePhoto;
+        const imgSrc = isReal ? realSrc : p.scenePhoto;
         const [shortName, shortSpec] = SHORT_TITLES[p.id] || [p.code, p.capacity];
         return `
         <article class="n-pod-card" data-pid="${p.id}">
@@ -117,7 +139,7 @@ export function initNordicHomepage() {
 
     gridEl.querySelectorAll('.n-pod-card').forEach((card) => {
       const pid = card.dataset.pid;
-      const product = PRODUCTS.find((p) => p.id === pid);
+      const product = activeProducts.find((p) => p.id === pid);
       if (!product) return;
 
       card.addEventListener('click', (e) => {
@@ -205,12 +227,12 @@ export function initNordicHomepage() {
 
     if (raw.startsWith('pod=')) {
       const targetId = raw.slice(4);
-      const pod = PRODUCTS.find((p) => p.id === targetId || p.code.toLowerCase() === targetId);
+      const pod = activeProducts.find((p) => p.id === targetId || p.code.toLowerCase() === targetId);
       if (pod) openProductDetailDrawer(pod);
       return;
     }
 
-    const directPod = PRODUCTS.find((p) => p.id === raw || p.code.toLowerCase() === raw);
+    const directPod = activeProducts.find((p) => p.id === raw || p.code.toLowerCase() === raw);
     if (directPod) {
       openProductDetailDrawer(directPod);
       return;
@@ -229,4 +251,54 @@ export function initNordicHomepage() {
 
   routeFromHash();
   window.addEventListener('hashchange', routeFromHash);
+
+  // Cloud Live Hydration from Supabase (Zero-flicker progressive enhancement + static fallback)
+  (async () => {
+    try {
+      const [cloudProducts, cloudSettingsRows] = await Promise.all([
+        sbSelect(
+          'products',
+          'select=*&series_id=eq.kalmspace&status=eq.published&order=sort_order.asc',
+          { auth: false }
+        ).catch(() => null),
+        sbSelect('site_settings', 'select=*&id=eq.global', { auth: false }).catch(() => null),
+      ]);
+
+      const cfg = cloudSettingsRows?.[0];
+      if (cfg) {
+        if (cfg.whatsapp_number_raw) SITE_CONFIG.whatsappNumberRaw = cfg.whatsapp_number_raw;
+        if (cfg.whatsapp_display) SITE_CONFIG.whatsappDisplay = cfg.whatsapp_display;
+        if (cfg.general_email) SITE_CONFIG.generalEmail = cfg.general_email;
+        if (cfg.director_email) SITE_CONFIG.directorEmail = cfg.director_email;
+        if (cfg.contact_person) SITE_CONFIG.contactPerson = cfg.contact_person;
+        if (cfg.factory_base) SITE_CONFIG.factoryBase = cfg.factory_base;
+        if (cfg.production_lead_time) SITE_CONFIG.productionLeadTime = cfg.production_lead_time;
+        if (cfg.catalog_pdf_url) {
+          SITE_CONFIG.catalogPdfUrl = cfg.catalog_pdf_url;
+          document.querySelectorAll('[data-download-pdf]').forEach((a) => {
+            a.setAttribute('href', cfg.catalog_pdf_url);
+          });
+        }
+        if (cfg.meta_pixel_id && !SITE_CONFIG.metaPixelId) {
+          SITE_CONFIG.metaPixelId = cfg.meta_pixel_id;
+          initTrackingPixel();
+        }
+      }
+
+      if (Array.isArray(cloudProducts) && cloudProducts.length > 0) {
+        activeProducts = cloudProducts.map((row) =>
+          mapCloudProductToStorefrontPod(mapProductFromDb(row))
+        );
+        setAvailableQuoteModelCodes(activeProducts.map((p) => p.code));
+        syncCollectionTabCounts();
+        renderPods();
+        // If user landed via #pod=<new-cloud-sku> that wasn't in local static file, open it now
+        if (!document.getElementById('n-drawer-backdrop')?.classList.contains('is-open')) {
+          routeFromHash();
+        }
+      }
+    } catch {
+      /* Fallback silently to built-in static PRODUCTS & SITE_CONFIG */
+    }
+  })();
 }

@@ -17,6 +17,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 
 WEB_ROOT = os.path.dirname(os.path.abspath(__file__))
 WATCH_EXTENSIONS = {".html", ".css", ".js", ".json", ".svg"}
@@ -78,7 +79,10 @@ class RangeAndLiveReloadHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         if len(args) > 0 and "/__livereload_version" in str(args[0]):
             return
-        super().log_message(fmt, *args)
+        try:
+            super().log_message(fmt, *args)
+        except OSError:
+            pass
 
     def do_GET(self):
         if self.path.startswith("/__livereload_version"):
@@ -93,6 +97,16 @@ class RangeAndLiveReloadHandler(http.server.SimpleHTTPRequestHandler):
 
         path = self.translate_path(self.path)
         if os.path.isdir(path):
+            parts = urllib.parse.urlsplit(self.path)
+            if not parts.path.endswith("/"):
+                new_url = urllib.parse.urlunsplit(
+                    (parts[0], parts[1], parts[2] + "/", parts[3], parts[4])
+                )
+                self.send_response(301)
+                self.send_header("Location", new_url)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             index_candidate = os.path.join(path, "index.html")
             if os.path.exists(index_candidate):
                 path = index_candidate

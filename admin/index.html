@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KalmAcoustics 管理后台 · Supabase 云端版</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/jpeg" href="/assets/brand/kalmspace-logo-badge.jpg" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/admin/css/admin.css" />
+  </head>
+  <body>
+    <!-- Supabase Auth 管理员安全登录门禁 -->
+    <div class="adm-auth-screen" id="adm-auth-screen">
+      <form class="adm-auth-card" id="adm-auth-form">
+        <div class="adm-auth-brand">
+          <img
+            src="/assets/brand/kalmspace-logo-badge.jpg"
+            alt="KalmAcoustics"
+            class="adm-brand-logo"
+          />
+          <div>
+            <strong>KalmAcoustics 管理后台</strong>
+            <span>Supabase 云端数据库 · 行级安全（RLS）已启用</span>
+          </div>
+        </div>
+
+        <div class="adm-auth-error" id="adm-auth-error" style="display:none;"></div>
+
+        <div class="adm-field">
+          <label for="adm-login-email">管理员企业邮箱</label>
+          <input
+            id="adm-login-email"
+            type="email"
+            class="adm-input"
+            placeholder="kevin@kalmacoustics.com"
+            value="kevin@kalmacoustics.com"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="adm-field">
+          <label for="adm-login-pass">登录密码</label>
+          <input
+            id="adm-login-pass"
+            type="password"
+            class="adm-input"
+            placeholder="输入在 Supabase Authentication 中设置的密码"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <button type="submit" class="adm-btn adm-btn-primary" id="adm-login-btn" style="width:100%;padding:11px 18px;margin-top:4px;">
+          登录管理后台 →
+        </button>
+
+        <div class="adm-auth-help">
+          <strong>首次接入只需 2 步：</strong>
+          <span>1. 在 Supabase 左侧 <code>SQL Editor</code> 运行项目内的 <code>supabase/init_kalmacoustics.sql</code>；</span>
+          <span>2. 在 Supabase 左侧 <code>Authentication → Users → Add user</code> 创建 <code>kevin@kalmacoustics.com</code>（勾选 Auto Confirm User）。</span>
+        </div>
+      </form>
+    </div>
+
+    <div class="adm-app" id="adm-app" style="display:none;">
+      <!-- 侧边栏遮罩（移动端） -->
+      <div class="adm-sidebar-backdrop" id="adm-sidebar-backdrop"></div>
+
+      <!-- 左侧导航 -->
+      <aside class="adm-sidebar" id="adm-sidebar" aria-label="后台导航">
+        <div class="adm-brand">
+          <img
+            src="/assets/brand/kalmspace-logo-badge.jpg"
+            alt="KalmAcoustics"
+            class="adm-brand-logo"
+          />
+          <div class="adm-brand-text">
+            <strong>KalmAcoustics</strong>
+            <span>多系列业务管理后台</span>
+          </div>
+        </div>
+
+        <nav class="adm-nav" id="adm-nav">
+          <button type="button" class="adm-nav-item is-active" data-route="dashboard">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+            <span>数据总览</span>
+          </button>
+
+          <button type="button" class="adm-nav-item" data-route="inquiries">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>询盘线索 CRM</span>
+            <em class="adm-nav-badge" id="nav-badge-inquiries">0</em>
+          </button>
+
+          <button type="button" class="adm-nav-item" data-route="series">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
+            </svg>
+            <span>产品系列管理</span>
+            <em class="adm-nav-badge adm-nav-badge-muted" id="nav-badge-series">0</em>
+          </button>
+
+          <button type="button" class="adm-nav-item" data-route="products">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+              <line x1="12" y1="22.08" x2="12" y2="12" />
+            </svg>
+            <span>产品与扩品库</span>
+            <em class="adm-nav-badge adm-nav-badge-muted" id="nav-badge-products">0</em>
+          </button>
+
+          <button type="button" class="adm-nav-item" data-route="settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            <span>站点配置与备份</span>
+          </button>
+        </nav>
+
+        <div class="adm-sidebar-foot">
+          <div class="adm-env-pill is-live" title="已连接 Supabase 亚太节点 PostgreSQL + Storage">
+            <span class="adm-env-dot"></span>
+            <span id="adm-admin-email">Supabase 云端已连接</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="adm-front-link" id="adm-sync-btn" style="flex:1;border:none;cursor:pointer;">
+              ↻ 刷新云端
+            </button>
+            <button type="button" class="adm-front-link" id="adm-logout-btn" style="flex:1;border:none;cursor:pointer;">
+              退出登录
+            </button>
+          </div>
+          <a href="/" target="_blank" rel="noopener" class="adm-front-link">
+            预览前台官网 ↗
+          </a>
+        </div>
+      </aside>
+
+      <!-- 主内容区 -->
+      <div class="adm-main">
+        <header class="adm-topbar">
+          <div class="adm-topbar-left">
+            <button
+              type="button"
+              class="adm-icon-btn adm-mobile-toggle"
+              id="adm-menu-toggle"
+              aria-label="展开导航菜单"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+            <div>
+              <h1 class="adm-page-title" id="adm-page-title">数据总览</h1>
+              <p class="adm-page-sub" id="adm-page-sub">KalmAcoustics 母品牌 · 多系列业务运营视图</p>
+            </div>
+          </div>
+
+          <div class="adm-topbar-actions" id="adm-topbar-actions"></div>
+        </header>
+
+        <main class="adm-content" id="adm-content"></main>
+      </div>
+    </div>
+
+    <!-- 自定义滑出表单抽屉（零系统弹窗） -->
+    <div class="adm-drawer-backdrop" id="adm-drawer-backdrop" role="dialog" aria-modal="true">
+      <div class="adm-drawer" id="adm-drawer">
+        <div class="adm-drawer-head">
+          <div>
+            <span class="adm-drawer-eyebrow" id="adm-drawer-eyebrow">管理操作</span>
+            <h2 class="adm-drawer-title" id="adm-drawer-title">编辑</h2>
+          </div>
+          <button type="button" class="adm-close-btn" id="adm-drawer-close" aria-label="关闭">✕</button>
+        </div>
+        <div class="adm-drawer-body" id="adm-drawer-body"></div>
+        <div class="adm-drawer-foot" id="adm-drawer-foot"></div>
+      </div>
+    </div>
+
+    <!-- 自定义确认弹窗（替代 alert / confirm） -->
+    <div class="adm-modal-backdrop" id="adm-modal-backdrop" role="dialog" aria-modal="true">
+      <div class="adm-modal" id="adm-modal"></div>
+    </div>
+
+    <!-- 非阻塞 Toast 提示 -->
+    <div class="adm-toast-host" id="adm-toast-host" aria-live="polite"></div>
+
+    <script type="module" src="/admin/js/main.js"></script>
+  </body>
+</html>

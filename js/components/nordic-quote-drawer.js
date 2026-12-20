@@ -9,9 +9,20 @@ import {
   trackConversionEvent,
 } from '../data/site-config.js';
 import { WALL_TIERS } from '../data/sectors-tiers.js';
+import {
+  sbInsertPublicInquiry,
+} from '../data/supabase-client.js';
 import { renderQrSvg } from '../vendor/qr-svg.js';
 
+let dynamicModelCodes = ['KS-S', 'KS-M1', 'KS-M2', 'KS-L', 'KS-XL', 'KS-ALU', 'KS-STUDIO', 'CUSTOM-CAD'];
+
+export function setAvailableQuoteModelCodes(codes = []) {
+  const merged = Array.from(new Set([...codes.filter(Boolean), 'CUSTOM-CAD']));
+  if (merged.length > 1) dynamicModelCodes = merged;
+}
+
 const quoteState = {
+  contact: '',
   role: 'Distributor / Furniture Dealer',
   market: '',
   volume: '3–9 Units (Commercial Batch)',
@@ -19,6 +30,83 @@ const quoteState = {
   models: new Set(['KS-L']),
   wallTier: 'Tier 02 · Executive Standard (48mm)',
 };
+
+let lastLoggedSignature = '';
+let lastLoggedAt = 0;
+
+function detectTrafficSource() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const utmSource = params.get('utm_source');
+    const utmCampaign = params.get('utm_campaign');
+    if (utmSource || utmCampaign) {
+      return `UTM · ${[utmSource, utmCampaign].filter(Boolean).join(' / ')}`;
+    }
+    if (document.referrer) {
+      const refHost = new URL(document.referrer).hostname.replace(/^www\./, '');
+      if (refHost && refHost !== window.location.hostname) {
+        return `Referrer · ${refHost}`;
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return `官网询盘抽屉 (${window.location.hostname || 'direct'})`;
+}
+
+function captureLeadSilently(channel, briefText) {
+  const sig = `${channel}|${quoteState.contact}|${quoteState.market}|${Array.from(quoteState.models).join(',')}|${briefText}`;
+  const now = Date.now();
+  if (sig === lastLoggedSignature && now - lastLoggedAt < 15000) return;
+  lastLoggedSignature = sig;
+  lastLoggedAt = now;
+
+  const rawContact = (quoteState.contact || '').trim();
+  const emailMatch = rawContact.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+  const phoneMatch = rawContact.match(/\+?\d[\d\s()-]{6,}\d/);
+  const marketStr = (quoteState.market || '').trim();
+  const [cityPart, countryPart] = marketStr.includes(',')
+    ? marketStr.split(',').map((s) => s.trim())
+    : ['', marketStr];
+
+  const roleCn = quoteState.role.includes('Distributor')
+    ? '批发/经销商'
+    : quoteState.role.includes('Fit-Out')
+      ? '装修/工程总包'
+      : '企业/机构自用';
+
+  const modelsArr = Array.from(quoteState.models);
+  const seriesIds = [];
+  if (modelsArr.some((m) => m.startsWith('KS'))) seriesIds.push('kalmspace');
+  if (modelsArr.some((m) => m.startsWith('KD'))) seriesIds.push('kalmdesign');
+  if (!seriesIds.length) seriesIds.push('kalmspace');
+
+  const cleanName = rawContact
+    ? rawContact.replace(emailMatch?.[0] || '', '').replace(phoneMatch?.[0] || '', '').replace(/[·|,-]+/g, ' ').trim()
+    : '';
+  const fallbackName = `官网${channel === 'email' ? '邮件' : 'WA'}询盘${marketStr ? ` (${marketStr})` : ''}`;
+
+  sbInsertPublicInquiry({
+    customer_name: (cleanName || fallbackName).slice(0, 180),
+    phone: phoneMatch ? phoneMatch[0].trim() : '',
+    email: emailMatch ? emailMatch[0].trim() : '',
+    country: countryPart || marketStr || '',
+    city: cityPart || '',
+    buyer_role: roleCn,
+    series_ids: seriesIds,
+    models: modelsArr,
+    wall_tier: quoteState.wallTier,
+    volume: quoteState.volume,
+    scene: quoteState.facility,
+    source: detectTrafficSource(),
+    channel,
+    brief_message: (briefText || '').slice(0, 4800),
+    stage: 'new',
+    notes: rawContact ? `客户自填联系信息：${rawContact}` : '官网 4 步询盘抽屉自动捕获',
+  }).catch(() => {
+    /* 静默容错：绝不阻塞客户跳转 WhatsApp 或邮件 */
+  });
+}
 
 export function showNordicToast(msg) {
   const host = document.getElementById('n-toast-host');
@@ -122,7 +210,7 @@ export function openQuoteDrawer(prefill = {}) {
     'Livestream & Broadcast Studios',
     'Covered Semi-Outdoor Atriums',
   ];
-  const modelCodes = ['KS-S', 'KS-M1', 'KS-M2', 'KS-L', 'KS-XL', 'KS-ALU', 'KS-STUDIO', 'CUSTOM-CAD'];
+  const modelCodes = dynamicModelCodes;
   const wallTierOptions = WALL_TIERS.map((t) => [t.shortChip, t.quoteValue]);
 
   history.replaceState(null, '', '#quote');
@@ -156,6 +244,7 @@ export function openQuoteDrawer(prefill = {}) {
             .join('')}
         </div>
         <input id="dq-market" class="d-input" placeholder="Or type destination city (optional, e.g. Riyadh / Dubai / Miami)" value="${quoteState.market.replace(/"/g, '&quot;')}" />
+        <input id="dq-contact" class="d-input" style="margin-top:8px;" placeholder="Your Name / Company / WhatsApp or Email (optional)" value="${quoteState.contact.replace(/"/g, '&quot;')}" />
         <div class="d-chip-row" style="margin-top:9px;" id="dq-vols">
           ${volumes.map(([lbl, val]) => `<button type="button" class="d-chip ${quoteState.volume === val ? 'is-selected' : ''}" data-val="${val}">${lbl}</button>`).join('')}
         </div>
@@ -211,6 +300,7 @@ export function openQuoteDrawer(prefill = {}) {
     onMount(panel) {
       const preview = panel.querySelector('#dq-preview');
       const marketIn = panel.querySelector('#dq-market');
+      const contactIn = panel.querySelector('#dq-contact');
       const sendWaLink = panel.querySelector('#dq-send-wa');
       const sendMailLink = panel.querySelector('#dq-send-mail');
       const qrBox = panel.querySelector('#dq-qr-box');
@@ -293,6 +383,10 @@ export function openQuoteDrawer(prefill = {}) {
         refresh();
       });
 
+      contactIn?.addEventListener('input', () => {
+        quoteState.contact = contactIn.value;
+      });
+
       // Keep wa.me, mailto, and QR code synced even when user manually edits Step 04 textarea
       preview.addEventListener('input', () => {
         syncOutboundChannels(preview.value);
@@ -319,11 +413,13 @@ export function openQuoteDrawer(prefill = {}) {
       });
 
       sendWaLink.addEventListener('click', () => {
+        captureLeadSilently('whatsapp', preview.value);
         trackConversionEvent('Lead', { content_name: 'WhatsApp_B2B_Quote' });
         showNordicToast(`Opening WhatsApp chat with Kevin (${SITE_CONFIG.whatsappDisplay})...`);
       });
 
       sendMailLink?.addEventListener('click', () => {
+        captureLeadSilently('email', preview.value);
         trackConversionEvent('Lead', { content_name: 'Email_B2B_Quote' });
         showNordicToast(`Opening email draft to ${SITE_CONFIG.directorEmail}...`);
       });

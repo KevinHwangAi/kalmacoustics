@@ -191,26 +191,26 @@ async function boot() {
 
     if (loginBtn) {
       loginBtn.disabled = true;
-      loginBtn.textContent = '正在验证云端权限...';
+      loginBtn.textContent = '正在验证身份...';
     }
     try {
       await signInWithPassword(email, pass);
       const check = await verifyAdminAccess();
       if (!check.ok) {
         if (check.reason === 'SCHEMA_MISSING') {
-          showAuthError('登录成功，但数据库表尚未初始化！请先在 Supabase SQL Editor 运行 supabase/init_kalmacoustics.sql，再点一次登录。');
+          showAuthError('系统数据尚未初始化，请联系管理员。');
         } else if (check.reason === 'FORBIDDEN') {
           await signOut();
-          showAuthError(`账号 ${email} 不在管理员白名单（admin_users）中，请使用 kevin@kalmacoustics.com 或 info@kalmacoustics.com。`);
+          showAuthError('该账号无后台管理权限。');
         } else {
           showAuthError('登录会话无效，请重试。');
         }
         return;
       }
       await enterAuthenticatedConsole(check.email);
-      showToast('欢迎回来，已连接 Supabase 云端数据库');
-    } catch (err) {
-      showAuthError(`登录失败：${err.message}（若尚未创建账号，请先在 Supabase Authentication → Users 添加该邮箱）`);
+      showToast('登录成功');
+    } catch {
+      showAuthError('邮箱或密码错误，请核对后重试。');
     } finally {
       if (loginBtn) {
         loginBtn.disabled = false;
@@ -234,7 +234,7 @@ async function boot() {
   if (initialCheck.ok) {
     await enterAuthenticatedConsole(initialCheck.email);
   } else if (initialCheck.reason === 'SCHEMA_MISSING') {
-    showLoginScreen('检测到已登录会话，但数据库尚未建表。请先在 Supabase SQL Editor 执行 supabase/init_kalmacoustics.sql。');
+    showLoginScreen('系统数据尚未初始化，请联系管理员。');
   } else {
     showLoginScreen();
   }

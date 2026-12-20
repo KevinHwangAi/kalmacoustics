@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>KalmAcoustics 管理后台 · Supabase 云端版</title>
+    <title>KalmAcoustics 管理后台</title>
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" type="image/jpeg" href="/assets/brand/kalmspace-logo-badge.jpg" />
     <link rel="stylesheet" href="/css/variables.css" />
@@ -21,20 +21,19 @@
           />
           <div>
             <strong>KalmAcoustics 管理后台</strong>
-            <span>Supabase 云端数据库 · 行级安全（RLS）已启用</span>
+            <span>内部业务管理控制台</span>
           </div>
         </div>
 
         <div class="adm-auth-error" id="adm-auth-error" style="display:none;"></div>
 
         <div class="adm-field">
-          <label for="adm-login-email">管理员企业邮箱</label>
+          <label for="adm-login-email">管理员邮箱</label>
           <input
             id="adm-login-email"
             type="email"
             class="adm-input"
-            placeholder="kevin@kalmacoustics.com"
-            value="kevin@kalmacoustics.com"
+            placeholder="请输入管理员邮箱"
             autocomplete="username"
             required
           />
@@ -46,7 +45,7 @@
             id="adm-login-pass"
             type="password"
             class="adm-input"
-            placeholder="输入在 Supabase Authentication 中设置的密码"
+            placeholder="请输入登录密码"
             autocomplete="current-password"
             required
           />
@@ -55,12 +54,6 @@
         <button type="submit" class="adm-btn adm-btn-primary" id="adm-login-btn" style="width:100%;padding:11px 18px;margin-top:4px;">
           登录管理后台 →
         </button>
-
-        <div class="adm-auth-help">
-          <strong>首次接入只需 2 步：</strong>
-          <span>1. 在 Supabase 左侧 <code>SQL Editor</code> 运行项目内的 <code>supabase/init_kalmacoustics.sql</code>；</span>
-          <span>2. 在 Supabase 左侧 <code>Authentication → Users → Add user</code> 创建 <code>kevin@kalmacoustics.com</code>（勾选 Auto Confirm User）。</span>
-        </div>
       </form>
     </div>
 

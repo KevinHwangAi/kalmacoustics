@@ -10,7 +10,10 @@ import {
   applyCloudSiteSettings,
 } from './data/site-config.js';
 import { sbSelect } from './data/supabase-client.js';
-import { trackVisitorEvent } from './data/visitor-tracker.js';
+import {
+  trackVisitorEvent,
+  initBehaviorSensors,
+} from './data/visitor-tracker.js';
 import {
   openFactoryCraftDrawer,
   openFactoryEnvironmentDrawer,
@@ -20,6 +23,7 @@ import {
   openQuoteDrawer,
   showNordicToast,
 } from './components/nordic-quote-drawer.js';
+import { bindPdfDownloadTriggers } from './components/nordic-pdf-gate.js';
 
 function initPodLandingPage() {
   const podCode = document.body.dataset.podCode || 'KS-L';
@@ -27,6 +31,7 @@ function initPodLandingPage() {
 
   initTrackingPixel();
   trackVisitorEvent('view_product', `${podCode} (独立产品页)`);
+  initBehaviorSensors(`${podCode} 单页`);
 
   // Header & Mobile Navigation
   const header = document.getElementById('n-header');
@@ -91,6 +96,9 @@ function initPodLandingPage() {
       if (stageImg && nextSrc) stageImg.src = nextSrc;
       if (stageCap) stageCap.textContent = nextCap;
       if (stageBadge) stageBadge.textContent = nextTag.toUpperCase();
+      if (/real/i.test(nextTag)) {
+        trackVisitorEvent('view_real_photo', `${podCode} · ${nextTag.slice(0, 28)}`);
+      }
       thumbBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
     });
   });
@@ -110,7 +118,9 @@ function initPodLandingPage() {
 
   document.querySelectorAll('[data-tier-select]').forEach((card) => {
     card.addEventListener('click', () => {
-      launchPodQuote({ wallTier: card.dataset.tierSelect });
+      const tier = card.dataset.tierSelect;
+      trackVisitorEvent('select_wall_tier', `${podCode} · ${tier}`);
+      launchPodQuote({ wallTier: tier });
     });
   });
 
@@ -122,12 +132,9 @@ function initPodLandingPage() {
     el.addEventListener('click', () => openFactoryEnvironmentDrawer(0));
   });
 
-  document.querySelectorAll('[data-download-pdf]').forEach((el) => {
-    el.addEventListener('click', () => {
-      trackVisitorEvent('download_pdf', `${podCode} Page PDF`);
-      trackConversionEvent('Contact', { content_name: `${podCode}_Catalog_2026_PDF` });
-      showNordicToast(`Downloading ${SITE_CONFIG.catalogFileName}...`);
-    });
+  bindPdfDownloadTriggers(document, {
+    triggerPrefix: `${podCode} 单页`,
+    preferredModels: [podCode],
   });
 
   document.querySelectorAll('[data-email-link]').forEach((el) => {

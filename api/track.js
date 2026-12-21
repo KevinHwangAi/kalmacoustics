@@ -139,11 +139,23 @@ module.exports = async function handler(req, res) {
 
     if (!sbRes.ok) {
       const errText = await sbRes.text().catch(() => '');
-      res.status(202).json({ ok: false, status: sbRes.status, detail: errText.slice(0, 240) });
+      res.status(202).json({
+        ok: false,
+        status: sbRes.status,
+        detail: errText.slice(0, 240),
+        ip: row.ip_address,
+        country: row.country,
+        city: row.city,
+      });
       return;
     }
 
-    res.status(200).json({ ok: true });
+    res.status(200).json({
+      ok: true,
+      ip: row.ip_address,
+      country: row.country,
+      city: row.city,
+    });
   } catch (err) {
     res.status(202).json({ ok: false, error: String(err?.message || err) });
   }

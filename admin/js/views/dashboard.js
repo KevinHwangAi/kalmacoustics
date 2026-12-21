@@ -89,10 +89,10 @@ export function renderDashboard(container, { navigate, setTopActions }) {
         <strong class="adm-kpi-value">${state.products.length}</strong>
         <span class="adm-kpi-hint">${state.series.length} 个系列（已上架 ${publishedProducts.length} 款 · 草稿 ${draftProducts.length} 款）</span>
       </div>
-      <div class="adm-kpi-card">
+      <div class="adm-kpi-card" style="cursor:pointer;" data-nav="inquiries" title="点击查看正式询盘、PDF解锁留资与半途挽回线索">
         <span class="adm-kpi-label">跟进中 B2B 线索</span>
         <strong class="adm-kpi-value">${activeInquiries.length}</strong>
-        <span class="adm-kpi-hint">累计线索 ${state.inquiries.length} 条 · 已成交 ${state.inquiries.filter((i) => i.stage === 'won').length}</span>
+        <span class="adm-kpi-hint">累计 ${state.inquiries.length} 条（含 PDF 留资 ${state.inquiries.filter((i) => i.channel === 'pdf_unlock').length} · 半途挽回 ${state.inquiries.filter((i) => i.channel === 'draft').length}）</span>
       </div>
       <div class="adm-kpi-card">
         <span class="adm-kpi-label">今日待跟进提醒</span>

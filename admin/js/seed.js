@@ -35,6 +35,10 @@ export const FOLLOW_UP_TEMPLATES = [
     title: '④ 发送报价与工厂核验',
     body: 'Here is our factory configuration and reference quotation based on your specs. Before shipping we do full 1:1 pre-assembly video QC in Guangzhou/Foshan. What do you think of this setup?',
   },
+  {
+    title: '⑤ PDF下载/半途留资：主动破冰开发',
+    body: 'Hi! Kevin here from KalmAcoustics factory — saw you just checked our 2026 soundproof pod catalog. Are you reviewing specs for a client project / resale or for your own space? Happy to share real workshop videos or CAD drawings.',
+  },
 ];
 
 export const SPEC_PRESETS = {

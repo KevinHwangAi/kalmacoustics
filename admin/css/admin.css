@@ -1300,6 +1300,128 @@ img {
   background: #27b477;
 }
 
+/* 访客行为轨迹回放时间轴 & IP 机构挖客面板 */
+.adm-intel-box {
+  border: 1px solid var(--nordic-border-strong);
+  border-radius: 14px;
+  padding: 15px 16px;
+  background: #ffffff;
+  margin-bottom: 16px;
+}
+
+.adm-intel-box.is-lead {
+  background: #eefaf3;
+  border-color: rgba(31, 143, 95, 0.38);
+}
+
+.adm-intel-box.is-corp {
+  background: #fffaf0;
+  border-color: rgba(166, 133, 73, 0.45);
+}
+
+.adm-intel-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.adm-intel-title {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.adm-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.adm-mini-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  background: #f2efe9;
+  color: #3a3f48;
+  border: 1px solid rgba(18, 20, 24, 0.08);
+}
+
+.adm-mini-tag.is-sku {
+  background: #14171d;
+  color: #f8f0df;
+}
+
+.adm-mini-tag.is-hot {
+  background: #f8f0df;
+  color: #7c5c21;
+  border-color: rgba(166, 133, 73, 0.35);
+}
+
+.adm-mini-tag.is-ok {
+  background: #e7f6ee;
+  color: #146c43;
+  border-color: rgba(31, 143, 95, 0.3);
+}
+
+.adm-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 16px;
+  border-left: 2px solid #e4dfd6;
+  margin-top: 10px;
+}
+
+.adm-tl-item {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid var(--nordic-border);
+  border-radius: 11px;
+  padding: 10px 12px;
+}
+
+.adm-tl-item::before {
+  content: '';
+  position: absolute;
+  left: -22px;
+  top: 15px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold-primary);
+  border: 2px solid #faf9f6;
+}
+
+.adm-tl-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.adm-tl-time {
+  font-family: var(--font-mono);
+  font-size: 11.2px;
+  color: var(--nordic-muted);
+}
+
+.adm-tl-path {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--nordic-muted);
+  margin-top: 4px;
+  word-break: break-all;
+}
+
 /* 响应式 */
 @media (max-width: 1180px) {
   .adm-kpi-grid {

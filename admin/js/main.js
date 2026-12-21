@@ -26,8 +26,8 @@ const ROUTES = {
     render: renderDashboard,
   },
   visitors: {
-    title: '访客与流量雷达',
-    sub: '查看访客公网 IP、所在国家城市、跳转来源网站与站内查看产品轨迹',
+    title: '访客行为与客户挖掘雷达',
+    sub: '监测商品点击热度、实拍查验、PDF 留资漏斗、完整轨迹回放与公网 IP 机构挖客',
     render: renderVisitors,
   },
   inquiries: {
@@ -251,6 +251,31 @@ async function boot() {
   });
 
   subscribe(() => renderActiveRoute());
+
+  // 切回后台浏览器标签页时自动静默同步最新访客行为与询盘（不打断正在打开的编辑抽屉或搜索框输入）
+  let lastAutoSyncAt = 0;
+  const autoSyncOnFocus = async () => {
+    const appEl = document.getElementById('adm-app');
+    if (!appEl || appEl.style.display === 'none') return;
+    if (document.visibilityState === 'hidden') return;
+    if (document.getElementById('adm-drawer-backdrop')?.classList.contains('is-open')) return;
+    if (document.getElementById('adm-modal-backdrop')?.classList.contains('is-open')) return;
+    const activeTag = document.activeElement?.tagName || '';
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
+
+    const now = Date.now();
+    if (now - lastAutoSyncAt < 4000) return;
+    lastAutoSyncAt = now;
+    try {
+      await syncFromSupabase();
+    } catch {
+      /* 静默容错 */
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') autoSyncOnFocus();
+  });
+  window.addEventListener('focus', autoSyncOnFocus);
 
   // 自动恢复已有管理员登录态
   const initialCheck = await verifyAdminAccess();

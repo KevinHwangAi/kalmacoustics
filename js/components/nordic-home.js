@@ -16,7 +16,10 @@ import {
   mapProductFromDb,
   mapCloudProductToStorefrontPod,
 } from '../data/supabase-client.js';
-import { trackVisitorEvent } from '../data/visitor-tracker.js';
+import {
+  trackVisitorEvent,
+  initBehaviorSensors,
+} from '../data/visitor-tracker.js';
 import {
   openProductDetailDrawer,
   openSpacesDrawer,
@@ -29,6 +32,7 @@ import {
   setAvailableQuoteModelCodes,
   showNordicToast,
 } from './nordic-quote-drawer.js';
+import { bindPdfDownloadTriggers } from './nordic-pdf-gate.js';
 
 const FEATURED_FOUR_IDS = ['ks-s', 'ks-m2', 'ks-l', 'ks-alu'];
 
@@ -45,6 +49,7 @@ const SHORT_TITLES = {
 export function initNordicHomepage() {
   initTrackingPixel();
   trackVisitorEvent('page_view', window.location.hash || '首页');
+  initBehaviorSensors('首页');
 
   const header = document.getElementById('n-header');
   const menuBtn = document.getElementById('n-menu-btn');
@@ -155,6 +160,9 @@ export function initNordicHomepage() {
         if (toggleBtn) {
           e.stopPropagation();
           realPhotoMode[pid] = !realPhotoMode[pid];
+          if (realPhotoMode[pid]) {
+            trackVisitorEvent('view_real_photo', `${product.code} · 首页卡片实拍`);
+          }
           renderPods();
           return;
         }
@@ -166,6 +174,9 @@ export function initNordicHomepage() {
   filterBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       currentFilter = btn.dataset.nFilter;
+      if (currentFilter === 'all') {
+        trackVisitorEvent('explore_all_pods', '切换查看全部 7 款型号');
+      }
       filterBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
       renderPods();
     });
@@ -174,6 +185,7 @@ export function initNordicHomepage() {
   // Hero "Explore 7 Models" switches to All 7 and scrolls smoothly
   document.getElementById('hero-explore-all')?.addEventListener('click', () => {
     currentFilter = 'all';
+    trackVisitorEvent('explore_all_pods', '首屏点击 Explore 7 Models');
     filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.nFilter === 'all'));
     renderPods();
     document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth' });
@@ -202,13 +214,7 @@ export function initNordicHomepage() {
     el.addEventListener('click', () => openQuoteDrawer());
   });
 
-  document.querySelectorAll('[data-download-pdf]').forEach((el) => {
-    el.addEventListener('click', () => {
-      trackVisitorEvent('download_pdf', '2026 Product Catalog PDF');
-      trackConversionEvent('Contact', { content_name: 'Catalog_2026_PDF' });
-      showNordicToast(`Downloading ${SITE_CONFIG.catalogFileName}...`);
-    });
-  });
+  bindPdfDownloadTriggers(document, { triggerPrefix: '首页' });
 
   document.querySelectorAll('[data-email-link]').forEach((el) => {
     el.addEventListener('click', () => {

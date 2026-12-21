@@ -10,8 +10,8 @@ import { trackVisitorEvent } from '../data/visitor-tracker.js';
 import {
   openDrawerShell,
   openQuoteDrawer,
-  showNordicToast,
 } from './nordic-quote-drawer.js';
+import { requestCatalogPdfDownload } from './nordic-pdf-gate.js';
 
 const STATIC_POD_IDS = new Set(['ks-s', 'ks-m1', 'ks-m2', 'ks-l', 'ks-xl', 'ks-alu', 'ks-studio']);
 
@@ -122,6 +122,10 @@ export function openProductDetailDrawer(product, startReal = false) {
         host.querySelectorAll('[data-sidx]').forEach((b) => {
           b.addEventListener('click', () => {
             idx = Number(b.dataset.sidx);
+            const picked = slides[idx];
+            if (idx > 0 && picked) {
+              trackVisitorEvent('view_real_photo', `${product.code} · ${picked.tag}`);
+            }
             render();
           });
         });
@@ -140,8 +144,12 @@ export function openProductDetailDrawer(product, startReal = false) {
           ...(matchedTier ? { wallTier: matchedTier } : {}),
         });
       });
-      panel.querySelector('#pd-pdf-btn')?.addEventListener('click', () => {
-        trackVisitorEvent('download_pdf', `${product.code} Drawer PDF`);
+      panel.querySelector('#pd-pdf-btn')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        requestCatalogPdfDownload({
+          triggerLabel: `${product.code} 详情抽屉 · ↓ PDF`,
+          preferredModels: [product.code],
+        });
       });
     },
   });
@@ -176,6 +184,7 @@ export function openSpacesDrawer(initialSectorId = 'office') {
         host.querySelectorAll('[data-sid]').forEach((b) => {
           b.addEventListener('click', () => {
             activeId = b.dataset.sid;
+            trackVisitorEvent('view_space', activeId);
             render();
           });
         });
@@ -228,15 +237,18 @@ export function openFactoryEnvironmentDrawer(initialIdx = 0) {
         host.querySelectorAll('[data-fidx]').forEach((b) => {
           b.addEventListener('click', () => {
             idx = Number(b.dataset.fidx);
+            trackVisitorEvent('view_factory', FACTORY_GALLERY[idx]?.tag || 'Factory');
             render();
           });
         });
       };
       render();
       panel.querySelector('#fe-quote-btn').addEventListener('click', () => openQuoteDrawer());
-      panel.querySelector('#fe-pdf').addEventListener('click', () => {
-        trackVisitorEvent('download_pdf', 'Factory Drawer PDF');
-        showNordicToast('Downloading 2026 English Product Catalog PDF...');
+      panel.querySelector('#fe-pdf').addEventListener('click', (e) => {
+        e.preventDefault();
+        requestCatalogPdfDownload({
+          triggerLabel: '工厂环境抽屉 · ↓ PDF',
+        });
       });
     },
   });
@@ -278,6 +290,7 @@ export function openFactoryCraftDrawer() {
       panel.querySelectorAll('[data-tier-quote]').forEach((card) => {
         card.addEventListener('click', () => {
           const val = card.dataset.tierQuote;
+          trackVisitorEvent('select_wall_tier', val);
           const isAlu = val.includes('Aluminum');
           const isStudio = val.includes('Tier 03');
           openQuoteDrawer({
@@ -289,9 +302,11 @@ export function openFactoryCraftDrawer() {
       panel.querySelector('#fc-quote-btn').addEventListener('click', () => {
         openQuoteDrawer({ role: 'Fit-Out / Engineering Contractor' });
       });
-      panel.querySelector('#fc-pdf').addEventListener('click', () => {
-        trackVisitorEvent('download_pdf', '4-Tier Walls PDF');
-        showNordicToast('Downloading 2026 English Product Catalog PDF...');
+      panel.querySelector('#fc-pdf').addEventListener('click', (e) => {
+        e.preventDefault();
+        requestCatalogPdfDownload({
+          triggerLabel: '四级墙体抽屉 · ↓ PDF',
+        });
       });
     },
   });

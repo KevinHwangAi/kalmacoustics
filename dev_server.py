@@ -170,6 +170,66 @@ class RangeAndLiveReloadHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(ver)
             return
 
+        if self.path.startswith("/api/ip-intel"):
+            qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            raw_ip = (qs.get("ip", [""])[0] or "").strip()
+            clean_ip = re.sub(r"\(.*?\)", "", raw_ip).strip().split(",")[0].strip()
+            is_local = (
+                not clean_ip
+                or clean_ip in ("127.0.0.1", "::1", "localhost")
+                or clean_ip.startswith(("192.168.", "10."))
+                or "本地" in raw_ip
+            )
+            if is_local:
+                payload = {
+                    "ok": True,
+                    "ip": clean_ip or "127.0.0.1",
+                    "isLocal": True,
+                    "org": "本地开发环境 / 内网地址",
+                    "isp": "Local Loopback",
+                    "asn": "",
+                    "domain": "",
+                    "networkType": "local",
+                }
+                status_code = 200
+            else:
+                payload = {"ok": False, "ip": clean_ip, "fallbackClient": True}
+                status_code = 202
+                try:
+                    req = urllib.request.Request(
+                        f"https://ipwho.is/{urllib.parse.quote(clean_ip)}",
+                        headers={"Accept": "application/json", "User-Agent": "KalmAcoustics-Dev/1.0"},
+                    )
+                    with urllib.request.urlopen(req, timeout=4) as r:
+                        d = json.loads(r.read().decode("utf-8"))
+                        if d and d.get("success") is not False:
+                            conn = d.get("connection") or {}
+                            org = str(conn.get("org") or "").strip()
+                            isp = str(conn.get("isp") or "").strip()
+                            domain = str(conn.get("domain") or "").strip()
+                            payload = {
+                                "ok": True,
+                                "ip": clean_ip,
+                                "org": org or isp or "未公开注册机构",
+                                "isp": isp or org or "",
+                                "asn": f"AS{conn.get('asn')}" if conn.get("asn") else "",
+                                "domain": domain,
+                                "country": d.get("country") or "",
+                                "city": d.get("city") or "",
+                                "networkType": "corporate" if (org and org.lower() != isp.lower()) else "isp",
+                            }
+                            status_code = 200
+                except Exception:
+                    pass
+            out = json.dumps(payload).encode("utf-8")
+            self.send_response(status_code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+            return
+
         path = self.translate_path(self.path)
         if os.path.isdir(path):
             parts = urllib.parse.urlsplit(self.path)

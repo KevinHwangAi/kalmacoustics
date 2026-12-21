@@ -486,3 +486,164 @@
   font-size: 0.84rem;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
 }
+
+/* ==========================================================================
+   2026 PDF Spec Book Mandatory Lead-Unlock Gate Modal (Strategy A · Custom UI)
+   ========================================================================== */
+.n-pdf-gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1260;
+  background: rgba(12, 14, 18, 0.68);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.n-pdf-gate-backdrop.is-open {
+  display: flex;
+}
+
+.n-pdf-gate-card {
+  width: 100%;
+  max-width: 470px;
+  background: #faf9f6;
+  color: var(--nordic-ink);
+  border: 1px solid var(--nordic-border-strong);
+  border-radius: 24px;
+  padding: 28px 28px 24px;
+  box-shadow: 0 28px 72px rgba(10, 12, 16, 0.34);
+  position: relative;
+  animation: pdfGateIn 0.22s var(--ease-luxury);
+}
+
+@keyframes pdfGateIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.n-pdf-gate-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.n-pdf-gate-badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-deep);
+  background: var(--gold-subtle-bg);
+  border: 1px solid var(--gold-border);
+  padding: 4px 11px;
+  border-radius: 999px;
+}
+
+.n-pdf-gate-card h3 {
+  font-size: 1.42rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-top: 12px;
+  line-height: 1.2;
+}
+
+.n-pdf-gate-sub {
+  font-size: 0.86rem;
+  color: var(--nordic-muted);
+  margin-top: 6px;
+  line-height: 1.55;
+}
+
+.n-pdf-gate-fields {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.n-pdf-gate-lbl {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3c414b;
+  margin-bottom: 5px;
+}
+
+.n-pdf-gate-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--nordic-muted);
+  letter-spacing: 0.12em;
+  margin: 2px 0;
+}
+
+.n-pdf-gate-or::before,
+.n-pdf-gate-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--nordic-border-strong);
+}
+
+.n-pdf-gate-err {
+  display: none;
+  background: #fef3f2;
+  border: 1px solid rgba(180, 35, 24, 0.28);
+  color: #b42318;
+  border-radius: 11px;
+  padding: 9px 12px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  margin-top: 12px;
+}
+
+.n-pdf-gate-err.is-visible {
+  display: block;
+}
+
+.n-pdf-gate-submit {
+  width: 100%;
+  margin-top: 16px;
+  background: var(--nordic-ink);
+  color: #fff;
+  border: none;
+  padding: 14px 20px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.n-pdf-gate-submit:hover {
+  background: #252932;
+  transform: translateY(-1px);
+}
+
+.n-pdf-gate-note {
+  margin-top: 11px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--nordic-muted);
+  line-height: 1.45;
+}

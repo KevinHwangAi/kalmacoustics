@@ -21,8 +21,17 @@ import {
   showToast,
 } from '../utils.js';
 
+const CHANNEL_META = {
+  whatsapp: { label: 'WA 正式询盘', badge: 'adm-badge-green' },
+  email: { label: '邮件正式询盘', badge: 'adm-badge-blue' },
+  pdf_unlock: { label: 'PDF 解锁留资', badge: 'adm-badge-gold' },
+  draft: { label: '半途未发·挽回', badge: 'adm-badge-red' },
+  manual: { label: '手动登记', badge: 'adm-badge-gray' },
+};
+
 const viewState = {
   stage: 'all',
+  channel: 'all',
   keyword: '',
 };
 
@@ -236,12 +245,16 @@ export function renderInquiries(container, { setTopActions }) {
   const kw = viewState.keyword.trim().toLowerCase();
   const filtered = state.inquiries.filter((i) => {
     if (viewState.stage !== 'all' && i.stage !== viewState.stage) return false;
+    if (viewState.channel !== 'all' && (i.channel || 'whatsapp') !== viewState.channel) return false;
     if (kw) {
-      const hay = `${i.customerName} ${i.country} ${i.city} ${i.phone} ${i.email} ${(i.models || []).join(' ')} ${i.notes}`.toLowerCase();
+      const hay = `${i.customerName} ${i.country} ${i.city} ${i.phone} ${i.email} ${(i.models || []).join(' ')} ${i.notes} ${i.source}`.toLowerCase();
       if (!hay.includes(kw)) return false;
     }
     return true;
   });
+
+  const pdfLeadsCount = state.inquiries.filter((i) => i.channel === 'pdf_unlock').length;
+  const draftLeadsCount = state.inquiries.filter((i) => i.channel === 'draft').length;
 
   container.innerHTML = `
     <div class="adm-tabs">
@@ -256,10 +269,18 @@ export function renderInquiries(container, { setTopActions }) {
 
     <div class="adm-toolbar">
       <div class="adm-toolbar-left">
-        <input id="iqf-kw" class="adm-input adm-search" placeholder="搜索客户、国家、手机号、型号、备注..." value="${escapeHtml(viewState.keyword)}" />
+        <select id="iqf-channel" class="adm-select">
+          <option value="all" ${viewState.channel === 'all' ? 'selected' : ''}>全部获客渠道（${state.inquiries.length}）</option>
+          <option value="whatsapp" ${viewState.channel === 'whatsapp' ? 'selected' : ''}>WhatsApp 正式提交</option>
+          <option value="email" ${viewState.channel === 'email' ? 'selected' : ''}>Email 正式提交</option>
+          <option value="pdf_unlock" ${viewState.channel === 'pdf_unlock' ? 'selected' : ''}>PDF 画册解锁留资（${pdfLeadsCount}）</option>
+          <option value="draft" ${viewState.channel === 'draft' ? 'selected' : ''}>半途填号未发·自动挽回（${draftLeadsCount}）</option>
+          <option value="manual" ${viewState.channel === 'manual' ? 'selected' : ''}>后台手动登记</option>
+        </select>
+        <input id="iqf-kw" class="adm-input adm-search" placeholder="搜索客户、国家、手机号、邮箱、型号..." value="${escapeHtml(viewState.keyword)}" />
       </div>
       <div class="adm-toolbar-right" style="font-size:12px;color:var(--nordic-muted);">
-        共筛选出 <strong>${filtered.length}</strong> 条线索 · 表格内可直接切换阶段
+        共筛选出 <strong>${filtered.length}</strong> 条线索 · 含 PDF 留资 <strong>${pdfLeadsCount}</strong> 条 / 半途挽回 <strong>${draftLeadsCount}</strong> 条
       </div>
     </div>
 
@@ -281,14 +302,25 @@ export function renderInquiries(container, { setTopActions }) {
                 <tbody>
                   ${filtered
                     .map((i) => {
-                      const wa = buildWaLink(i.phone);
+                      const isPassiveLead = i.channel === 'pdf_unlock' || i.channel === 'draft';
+                      const defaultTpl = isPassiveLead
+                        ? FOLLOW_UP_TEMPLATES[4]?.body || FOLLOW_UP_TEMPLATES[0].body
+                        : FOLLOW_UP_TEMPLATES[0].body;
+                      const wa = buildWaLink(i.phone, defaultTpl);
+                      const mailHref = i.email
+                        ? `mailto:${encodeURIComponent(i.email)}?subject=${encodeURIComponent('KalmSpace 2026 Soundproof Pod Specifications — KalmAcoustics Factory')}&body=${encodeURIComponent(defaultTpl)}`
+                        : '';
                       const st = stageMap.get(i.stage) || INQUIRY_STAGES[0];
+                      const ch = CHANNEL_META[i.channel] || CHANNEL_META.whatsapp;
                       return `
                       <tr>
                         <td>
-                          <strong style="display:block;">${escapeHtml(i.customerName)}</strong>
-                          <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--nordic-muted);">
-                            ${escapeHtml(i.phone || i.email || '未留联系方式')}
+                          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <span class="adm-badge ${ch.badge}" style="font-size:10.5px;">${escapeHtml(ch.label)}</span>
+                            <strong>${escapeHtml(i.customerName)}</strong>
+                          </div>
+                          <span style="font-family:var(--font-mono);font-size:11.5px;color:#145337;display:block;margin-top:3px;font-weight:600;">
+                            ${escapeHtml([i.phone, i.email].filter(Boolean).join(' · ') || '未留联系方式')}
                           </span>
                           <div style="font-size:11px;color:var(--nordic-muted);margin-top:2px;">来源：${escapeHtml(i.source || '—')}</div>
                         </td>
@@ -312,7 +344,8 @@ export function renderInquiries(container, { setTopActions }) {
                         <td>
                           <div class="adm-cell-actions">
                             <button type="button" class="adm-btn adm-btn-sm adm-btn-primary" data-iedit="${escapeHtml(i.id)}">跟进/详情</button>
-                            ${wa ? `<a href="${escapeHtml(wa)}" target="_blank" rel="noopener" class="adm-btn adm-btn-sm adm-btn-wa">WA</a>` : ''}
+                            ${wa ? `<a href="${escapeHtml(wa)}" target="_blank" rel="noopener" class="adm-btn adm-btn-sm adm-btn-wa" title="一键带破冰话术打开 WhatsApp">WA</a>` : ''}
+                            ${!wa && mailHref ? `<a href="${escapeHtml(mailHref)}" class="adm-btn adm-btn-sm adm-btn-ghost" title="一键带破冰话术发邮件">发信</a>` : ''}
                             <button type="button" class="adm-btn adm-btn-sm adm-btn-danger" data-idel="${escapeHtml(i.id)}">删</button>
                           </div>
                         </td>
@@ -367,6 +400,10 @@ export function renderInquiries(container, { setTopActions }) {
       viewState.stage = btn.dataset.st;
       rerender();
     });
+  });
+  container.querySelector('#iqf-channel')?.addEventListener('change', (e) => {
+    viewState.channel = e.target.value;
+    rerender();
   });
   container.querySelector('#iqf-kw')?.addEventListener('input', (e) => {
     viewState.keyword = e.target.value;

@@ -13,7 +13,16 @@ import { WALL_TIERS } from '../data/sectors-tiers.js';
 import {
   sbInsertPublicInquiry,
 } from '../data/supabase-client.js';
-import { trackVisitorEvent } from '../data/visitor-tracker.js';
+import {
+  trackVisitorEvent,
+  getVisitorSessionContext,
+} from '../data/visitor-tracker.js';
+import {
+  extractValidContact,
+  getSavedVerifiedLead,
+  saveVerifiedLead,
+  requestCatalogPdfDownload,
+} from './nordic-pdf-gate.js';
 import { renderQrSvg } from '../vendor/qr-svg.js';
 
 let dynamicModelCodes = ['KS-S', 'KS-M1', 'KS-M2', 'KS-L', 'KS-XL', 'KS-ALU', 'KS-STUDIO', 'CUSTOM-CAD'];
@@ -36,6 +45,20 @@ const quoteState = {
 let lastLoggedSignature = '';
 let lastLoggedAt = 0;
 
+// 半途留资草稿挽回状态机
+const capturedDraftContacts = new Set();
+let quoteDrawerActive = false;
+let quoteSubmittedInCurrentOpen = false;
+let initialContactBaseline = '';
+let draftIdleTimer = null;
+
+function clearDraftIdleTimer() {
+  if (draftIdleTimer) {
+    clearTimeout(draftIdleTimer);
+    draftIdleTimer = null;
+  }
+}
+
 function detectTrafficSource() {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -56,16 +79,10 @@ function detectTrafficSource() {
   return `官网询盘抽屉 (${window.location.hostname || 'direct'})`;
 }
 
-function captureLeadSilently(channel, briefText) {
-  const sig = `${channel}|${quoteState.contact}|${quoteState.market}|${Array.from(quoteState.models).join(',')}|${briefText}`;
-  const now = Date.now();
-  if (sig === lastLoggedSignature && now - lastLoggedAt < 15000) return;
-  lastLoggedSignature = sig;
-  lastLoggedAt = now;
-
-  const rawContact = (quoteState.contact || '').trim();
-  const emailMatch = rawContact.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
-  const phoneMatch = rawContact.match(/\+?\d[\d\s()-]{6,}\d/);
+function parseQuoteLeadPayload(rawContactText, briefText) {
+  const ctx = getVisitorSessionContext();
+  const rawContact = (rawContactText || '').trim();
+  const check = extractValidContact(rawContact, rawContact);
   const marketStr = (quoteState.market || '').trim();
   const [cityPart, countryPart] = marketStr.includes(',')
     ? marketStr.split(',').map((s) => s.trim())
@@ -84,27 +101,130 @@ function captureLeadSilently(channel, briefText) {
   if (!seriesIds.length) seriesIds.push('kalmspace');
 
   const cleanName = rawContact
-    ? rawContact.replace(emailMatch?.[0] || '', '').replace(phoneMatch?.[0] || '', '').replace(/[·|,-]+/g, ' ').trim()
+    ? rawContact
+        .replace(check.email || '', '')
+        .replace(check.phone || '', '')
+        .replace(/[·|,-]+/g, ' ')
+        .trim()
     : '';
-  const fallbackName = `官网${channel === 'email' ? '邮件' : 'WA'}询盘${marketStr ? ` (${marketStr})` : ''}`;
+
+  return {
+    ctx,
+    rawContact,
+    phone: check.phone,
+    email: check.email,
+    hasValidContact: check.ok,
+    cleanName,
+    country: countryPart || marketStr || ctx.country || '',
+    city: cityPart || ctx.city || '',
+    roleCn,
+    modelsArr,
+    seriesIds,
+    briefText: (briefText || '').slice(0, 4800),
+  };
+}
+
+function flushAbandonedQuoteDraft(reason = '关闭抽屉未点发送') {
+  clearDraftIdleTimer();
+  if (!quoteDrawerActive || quoteSubmittedInCurrentOpen) return;
+
+  const currentRaw = (quoteState.contact || '').trim();
+  if (!currentRaw || currentRaw === initialContactBaseline) return;
+
+  const parsed = parseQuoteLeadPayload(currentRaw, formatQuoteMessage());
+  if (!parsed.hasValidContact) return;
+
+  const contactKey = `${parsed.phone}|${parsed.email}`.toLowerCase();
+  if (capturedDraftContacts.has(contactKey)) return;
+  capturedDraftContacts.add(contactKey);
+
+  saveVerifiedLead({
+    phone: parsed.phone,
+    email: parsed.email,
+    name: parsed.cleanName,
+  });
+
+  const displayTitle = `[半途留资·未发送] ${parsed.cleanName || parsed.country || '官网买家'}`;
+  const journeyNote = parsed.ctx.recentActions.length
+    ? `\n• 浏览轨迹：${parsed.ctx.recentActions.join(' → ')}`
+    : '';
 
   sbInsertPublicInquiry({
-    customer_name: (cleanName || fallbackName).slice(0, 180),
-    phone: phoneMatch ? phoneMatch[0].trim() : '',
-    email: emailMatch ? emailMatch[0].trim() : '',
-    country: countryPart || marketStr || '',
-    city: cityPart || '',
-    buyer_role: roleCn,
-    series_ids: seriesIds,
-    models: modelsArr,
+    customer_name: displayTitle.slice(0, 180),
+    phone: parsed.phone,
+    email: parsed.email,
+    country: parsed.country,
+    city: parsed.city,
+    buyer_role: parsed.roleCn,
+    series_ids: parsed.seriesIds,
+    models: parsed.modelsArr,
+    wall_tier: quoteState.wallTier,
+    volume: quoteState.volume,
+    scene: quoteState.facility,
+    source: `[半途挽回] ${detectTrafficSource()}`.slice(0, 160),
+    channel: 'draft',
+    brief_message: `${parsed.briefText}\n\n[Draft Auto-Saved · Visitor ${parsed.ctx.visitorId}]${journeyNote}`.slice(0, 4800),
+    stage: 'new',
+    notes: `客户在 4 步询盘框输入了联系方式「${parsed.rawContact}」但未点击发送（时机：${reason} · 会话 ${parsed.ctx.visitorId}），系统自动挽回，可直接加 WhatsApp 或发邮件主动开发！`,
+  }).catch(() => {
+    /* 静默容错 */
+  });
+
+  trackVisitorEvent('draft_contact', `${parsed.phone || parsed.email} · ${parsed.modelsArr.join(',')}`);
+}
+
+if (typeof window !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      flushAbandonedQuoteDraft('切换/离开页面');
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    flushAbandonedQuoteDraft('关闭网页');
+  });
+}
+
+function captureLeadSilently(channel, briefText) {
+  quoteSubmittedInCurrentOpen = true;
+  clearDraftIdleTimer();
+
+  const sig = `${channel}|${quoteState.contact}|${quoteState.market}|${Array.from(quoteState.models).join(',')}|${briefText}`;
+  const now = Date.now();
+  if (sig === lastLoggedSignature && now - lastLoggedAt < 15000) return;
+  lastLoggedSignature = sig;
+  lastLoggedAt = now;
+
+  const parsed = parseQuoteLeadPayload(quoteState.contact, briefText);
+  if (parsed.hasValidContact) {
+    capturedDraftContacts.add(`${parsed.phone}|${parsed.email}`.toLowerCase());
+    saveVerifiedLead({
+      phone: parsed.phone,
+      email: parsed.email,
+      name: parsed.cleanName,
+    });
+  }
+
+  const fallbackName = `官网${channel === 'email' ? '邮件' : 'WA'}询盘${parsed.country ? ` (${parsed.country})` : ''}`;
+
+  sbInsertPublicInquiry({
+    customer_name: (parsed.cleanName || fallbackName).slice(0, 180),
+    phone: parsed.phone,
+    email: parsed.email,
+    country: parsed.country,
+    city: parsed.city,
+    buyer_role: parsed.roleCn,
+    series_ids: parsed.seriesIds,
+    models: parsed.modelsArr,
     wall_tier: quoteState.wallTier,
     volume: quoteState.volume,
     scene: quoteState.facility,
     source: detectTrafficSource(),
     channel,
-    brief_message: (briefText || '').slice(0, 4800),
+    brief_message: parsed.briefText,
     stage: 'new',
-    notes: rawContact ? `客户自填联系信息：${rawContact}` : '官网 4 步询盘抽屉自动捕获',
+    notes: parsed.rawContact
+      ? `客户自填联系信息：${parsed.rawContact}（会话 ${parsed.ctx.visitorId}）`
+      : `官网 4 步询盘抽屉自动捕获（会话 ${parsed.ctx.visitorId}）`,
   }).catch(() => {
     /* 静默容错：绝不阻塞客户跳转 WhatsApp 或邮件 */
   });
@@ -147,6 +267,8 @@ export function openDrawerShell({ eyebrow, html, footerHtml, onMount }) {
 }
 
 export function closeDrawerShell() {
+  flushAbandonedQuoteDraft('关闭询盘抽屉');
+  quoteDrawerActive = false;
   const backdrop = document.getElementById('n-drawer-backdrop');
   if (!backdrop) return;
   backdrop.classList.remove('is-open');
@@ -186,6 +308,18 @@ export function openQuoteDrawer(prefill = {}) {
     quoteState.models = new Set(prefill.models);
   }
   if (prefill.wallTier) quoteState.wallTier = prefill.wallTier;
+
+  // 若客户此前已通过 PDF 解锁留过联系方式，自动帮其预填并设为基线避免无修改重复生成草稿
+  if (!quoteState.contact) {
+    const saved = getSavedVerifiedLead();
+    if (saved && (saved.phone || saved.email)) {
+      quoteState.contact = [saved.name, saved.phone, saved.email].filter(Boolean).join(' · ');
+    }
+  }
+  quoteDrawerActive = true;
+  quoteSubmittedInCurrentOpen = false;
+  initialContactBaseline = (quoteState.contact || '').trim();
+  clearDraftIdleTimer();
 
   const roles = [
     ['Wholesale / Dealer', 'Distributor / Furniture Dealer'],
@@ -388,6 +522,13 @@ export function openQuoteDrawer(prefill = {}) {
 
       contactIn?.addEventListener('input', () => {
         quoteState.contact = contactIn.value;
+        clearDraftIdleTimer();
+        const check = extractValidContact(quoteState.contact, quoteState.contact);
+        if (check.ok && quoteState.contact.trim() !== initialContactBaseline) {
+          draftIdleTimer = setTimeout(() => {
+            flushAbandonedQuoteDraft('输入联系方式停留 15 秒未发送');
+          }, 15000);
+        }
       });
 
       // Keep wa.me, mailto, and QR code synced even when user manually edits Step 04 textarea
@@ -396,6 +537,7 @@ export function openQuoteDrawer(prefill = {}) {
       });
 
       panel.querySelector('#dq-copy-email')?.addEventListener('click', async () => {
+        trackVisitorEvent('copy_contact', `复制总监邮箱 ${SITE_CONFIG.directorEmail}`);
         try {
           await navigator.clipboard.writeText(SITE_CONFIG.directorEmail);
           showNordicToast(`Email copied: ${SITE_CONFIG.directorEmail}`);
@@ -405,6 +547,8 @@ export function openQuoteDrawer(prefill = {}) {
       });
 
       panel.querySelector('#dq-copy-btn')?.addEventListener('click', async () => {
+        trackVisitorEvent('copy_contact', `复制询盘简报 (${Array.from(quoteState.models).join(', ')})`);
+        flushAbandonedQuoteDraft('复制了询盘文案');
         try {
           await navigator.clipboard.writeText(preview.value);
           showNordicToast(`Brief copied! Ready for WhatsApp or ${SITE_CONFIG.directorEmail}.`);
@@ -429,10 +573,12 @@ export function openQuoteDrawer(prefill = {}) {
         showNordicToast(`Opening email draft to ${SITE_CONFIG.directorEmail}...`);
       });
 
-      panel.querySelector('#dq-pdf-dl').addEventListener('click', () => {
-        trackVisitorEvent('download_pdf', 'Quote Drawer PDF');
-        trackConversionEvent('Contact', { content_name: 'Catalog_2026_PDF' });
-        showNordicToast('Downloading KalmSpace 2026 Product Catalog PDF...');
+      panel.querySelector('#dq-pdf-dl')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        requestCatalogPdfDownload({
+          triggerLabel: '4步询盘框 · ↓ PDF',
+          preferredModels: Array.from(quoteState.models),
+        });
       });
     },
   });
